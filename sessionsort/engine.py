@@ -84,10 +84,12 @@ class Session:
         if self.on_operation:
             self.on_operation(asdict(op))
 
-    def tick(self):
+    def tick(self, should_stop=lambda: False):
         if not self.active:
             return
         for source in self.sources:
+            if should_stop():
+                return
             try:
                 current = set(source.iterdir())
             except OSError as exc:
@@ -109,6 +111,8 @@ class Session:
                     self.emit(path, "Ошибка", str(exc))
             self.known[source].intersection_update(current)
         for path, (last_signature, since) in list(self.pending.items()):
+            if should_stop():
+                return
             try:
                 if path.is_symlink():
                     raise OSError("Файл заменён символической ссылкой.")

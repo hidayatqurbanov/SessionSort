@@ -33,7 +33,7 @@ class Worker(QThread):
             if not self.stop_requested.is_set():
                 self.ready.emit()
             while not self.stop_requested.is_set():
-                self.session.tick()
+                self.session.tick(self.stop_requested.is_set)
                 self.stop_requested.wait(0.5)
         except Exception as exc:
             self.failed.emit(str(exc))
