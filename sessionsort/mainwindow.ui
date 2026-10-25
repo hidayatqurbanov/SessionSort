@@ -4,8 +4,8 @@
   <widget class="QWidget" name="FolderForm">
     <property name="minimumSize">
       <size>
-        <width>760</width>
-        <height>680</height>
+        <width>660</width>
+        <height>500</height>
       </size>
     </property>
     <property name="windowTitle">
@@ -13,54 +13,58 @@
     </property>
     <property name="styleSheet">
       <string>
-QWidget { color: #4c4437; font-family: ".AppleSystemUIFont", "Helvetica Neue", sans-serif; font-size: 13px; }
-QWidget#FolderForm { background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #e6e4df,stop:1 #c6c4be); }
-QFrame#folder { background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #f0d18a,stop:0.5 #e4bf74,stop:1 #cfa356); border: 1px solid #a78040; border-top: 1px solid #fff0b9; border-radius: 11px; }
-QLabel#folderTab { background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #f3dca5,stop:1 #eac780); border:1px solid #b38e50; border-bottom:0; border-top-left-radius:10px; border-top-right-radius:16px; color:#6b512f; font-weight:600; padding:9px 23px; }
-QFrame#paper { background: #fcfaf4; border:1px solid #c8b992; border-radius:4px; }
+QWidget { color:#383631; font-size:13px; }
+QWidget#FolderForm { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #e8e7e3,stop:1 #d7d5d0); }
 QLabel { background:transparent; border:0; }
-QLabel#title { color:#433c32; font-size:29px; font-weight:600; }
-QLabel[role="muted"] { color:#8a8172; font-size:12px; }
-QLabel[role="section"] { color:#82735b; font-size:11px; font-weight:700; }
-QLabel#edition { color:#8b7958; background:#f2ecd9; border:1px solid #d9cfb7; border-radius:4px; padding:5px 9px; font-size:11px; }
-QLabel[role="chip"] { color:#7d6a48; background:#f1eadb; border:1px solid #ddd1ba; border-radius:4px; padding:5px 11px; font-size:11px; }
-QFrame[role="line"] { background:#e2dac8; border:0; max-height:1px; min-height:1px; }
-QLineEdit, QListWidget, QTableWidget, QPlainTextEdit { background:#fffdf7; border:1px solid #c6bcaa; border-top:1px solid #ada18b; border-radius:4px; selection-background-color:#e4c980; selection-color:#423825; padding:7px; }
-QLineEdit { min-height:21px; color:#605744; }
-QListWidget::item { padding:4px; }
-QPushButton { color:#504b43; background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ffffff,stop:0.48 #f5f3ed,stop:0.5 #e9e6de,stop:1 #dfdbd1); border:1px solid #aea697; border-top-color:#c7c0b3; border-bottom:2px solid #aaa08e; border-radius:5px; padding:8px 15px; font-weight:500; }
-QPushButton:hover { border-color:#887c63; background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #fffef9,stop:1 #eae2ce); }
-QPushButton:pressed { background:#d6ceba; border-top:2px solid #9f947b; border-bottom:1px solid #b7ad98; }
-QPushButton:focus { border-color:#a17a31; }
-QPushButton:disabled { color:#aaa292; border-color:#d3cbbb; background:#ede8dc; }
-QFrame#sessionPanel { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #f6f0e2,stop:1 #eee5d1); border:1px solid #d6c8ab; border-radius:6px; }
-QLabel#state { font-size:11px; font-weight:700; color:#817457; }
-QLabel#state[active="true"] { color:#486a3f; }
-QPushButton#toggle { color:#fff; background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #a3bd8d,stop:0.48 #7b9b62,stop:0.5 #6b8b53,stop:1 #547340); border:1px solid #506c3e; border-top-color:#9eb78a; border-bottom:2px solid #3e5830; padding:11px 24px; font-size:14px; font-weight:600; }
-QPushButton#toggle:hover { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #b2c99e,stop:1 #64864c); }
-QPushButton#toggle:pressed { background:#5c7b46; }
-QPushButton#toggle[active="true"] { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #d0a57c,stop:1 #a06e48); border-color:#88603d; }
-QHeaderView::section { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #f9f6ed,stop:1 #eae3d3); color:#8b7a60; border:0; border-bottom:1px solid #d6cbb7; padding:7px; font-size:11px; }
-QTableWidget { gridline-color:#eee7d8; alternate-background-color:#f7f2e7; padding:0; }
-QTableWidget::item { padding:6px; }
-QScrollBar:vertical { width:9px; background:#f3eee2; border:0; }
-QScrollBar::handle:vertical { background:#bdb29b; border-radius:4px; min-height:22px; }
+QLabel[role="muted"] { color:#827e74; }
+QLabel[role="caption"] { color:#5c584e; font-weight:600; }
+QLabel#heading { font-size:20px; font-weight:600; color:#3e392f; }
+QLabel#folderTab { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #ead4a4,stop:1 #dfc18b); border:1px solid #bca16f; border-bottom:0; border-top-left-radius:9px; border-top-right-radius:14px; padding:8px 22px; font-weight:600; color:#655337; }
+QFrame#folder { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #e4c995,stop:1 #d4b174); border:1px solid #b5965f; border-top-color:#f8e9c7; border-radius:9px; }
+QFrame#paper { background:#fcfbf7; border:1px solid #c6b99d; border-radius:4px; }
+QFrame#sourceBox { background:#fffefa; border:1px solid #c9c5bc; border-radius:5px; }
+QListWidget { background:transparent; border:0; outline:0; padding:3px; }
+QListWidget::item { border:0; }
+QFrame#sourceToolbar { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #faf9f5,stop:1 #eeece5); border:0; border-top:1px solid #dedbd3; border-bottom-left-radius:5px; border-bottom-right-radius:5px; }
+QPushButton { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #fff,stop:0.48 #f7f6f2,stop:0.5 #efede7,stop:1 #e7e4dc); border:1px solid #b9b5aa; border-bottom-color:#a59e8e; border-radius:5px; padding:6px 13px; }
+QPushButton:hover { border-color:#989082; }
+QPushButton:pressed { background:#e6e1d5; border-top-color:#9c9483; }
+QPushButton:focus, QToolButton:focus { border:1px solid #6599c8; }
+QPushButton:disabled { color:#aaa59a; border-color:#dad5c9; background:#f0ede6; }
+QPushButton#remove_source { padding:4px 11px; }
+QPushButton#choose_project { text-align:left; padding:12px; background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #fffefa,stop:1 #f5f1e7); }
+QPushButton#open_project { padding:12px 15px; }
+QFrame#sessionPanel { border:0; background:transparent; }
+QLabel#state { font-weight:600; }
+QLabel#state[active="true"] { color:#477049; }
+QPushButton#toggle { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #a7d1f5,stop:0.48 #73ade0,stop:0.5 #5b9bd3,stop:1 #4086c2); color:#fff; border:1px solid #447da9; border-top-color:#a3c7e6; border-bottom:2px solid #386d98; padding:10px 22px; font-weight:600; }
+QPushButton#toggle:hover { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #b2dcff,stop:1 #4f93cb); }
+QPushButton#toggle:pressed { background:#4c8ac0; }
+QPushButton#toggle:disabled { background:#e6e2d9; border:1px solid #cfc8b9; color:#a29a89; }
+QPushButton#toggle[active="true"] { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #fff,stop:1 #e6e3dc); color:#4b4640; border-color:#b5afa2; }
+QToolButton#historyToggle { background:transparent; border:1px solid transparent; color:#726b5e; padding:3px 0; }
+QTableWidget { background:#fffefa; alternate-background-color:#f4f5f4; border:1px solid #c9c5bc; border-radius:4px; gridline-color:#e7e3da; selection-background-color:#deebf5; selection-color:#383631; }
+QHeaderView::section { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #fbfaf6,stop:1 #eae7df); border:0; border-bottom:1px solid #c9c5bc; color:#756e60; padding:6px; }
+QTableWidget::item { padding:5px; }
+QScrollBar:vertical { width:8px; border:0; background:transparent; }
+QScrollBar::handle:vertical { background:#c5c0b5; border-radius:4px; min-height:22px; }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; }
-QLabel#folderFoot { color:#826334; font-size:11px; }
+QDialog { background:#fcfbf7; }
+QPlainTextEdit { color:#383631; background:#fffefa; border:1px solid #c9c5bc; padding:10px; }
 </string>
     </property>
     <layout class="QVBoxLayout" name="deskLayout">
       <property name="leftMargin">
-        <number>18</number>
+        <number>20</number>
       </property>
       <property name="topMargin">
-        <number>18</number>
+        <number>20</number>
       </property>
       <property name="rightMargin">
-        <number>18</number>
+        <number>20</number>
       </property>
       <property name="bottomMargin">
-        <number>18</number>
+        <number>20</number>
       </property>
       <property name="spacing">
         <number>0</number>
@@ -80,20 +84,17 @@ QLabel#folderFoot { color:#826334; font-size:11px; }
             <number>0</number>
           </property>
           <property name="spacing">
-            <number>10</number>
-          </property>
-          <property name="leftMargin">
-            <number>18</number>
+            <number>8</number>
           </property>
           <item>
             <widget class="QLabel" name="folderTab">
               <property name="text">
-                <string>МОЯ РАБОЧАЯ ПАПКА</string>
+                <string>SessionSort</string>
               </property>
             </widget>
           </item>
           <item>
-            <spacer name="spacer41">
+            <spacer name="spacer39">
               <property name="orientation">
                 <enum>Qt::Horizontal</enum>
               </property>
@@ -111,108 +112,149 @@ QLabel#folderFoot { color:#826334; font-size:11px; }
         <widget class="QFrame" name="folder">
           <layout class="QVBoxLayout" name="folderLayout">
             <property name="leftMargin">
-              <number>15</number>
+              <number>14</number>
             </property>
             <property name="topMargin">
-              <number>15</number>
+              <number>14</number>
             </property>
             <property name="rightMargin">
-              <number>15</number>
+              <number>14</number>
             </property>
             <property name="bottomMargin">
-              <number>15</number>
+              <number>14</number>
             </property>
             <property name="spacing">
-              <number>10</number>
+              <number>0</number>
             </property>
             <item>
               <widget class="QFrame" name="paper">
                 <layout class="QVBoxLayout" name="paperLayout">
                   <property name="leftMargin">
-                    <number>22</number>
+                    <number>24</number>
                   </property>
                   <property name="topMargin">
-                    <number>22</number>
+                    <number>24</number>
                   </property>
                   <property name="rightMargin">
-                    <number>22</number>
+                    <number>24</number>
                   </property>
                   <property name="bottomMargin">
-                    <number>22</number>
+                    <number>24</number>
                   </property>
                   <property name="spacing">
-                    <number>9</number>
+                    <number>16</number>
                   </property>
                   <item>
-                    <layout class="QHBoxLayout" name="heading">
-                      <property name="leftMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="topMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="rightMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="bottomMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="spacing">
-                        <number>10</number>
-                      </property>
-                      <item>
-                        <widget class="QLabel" name="title">
-                          <property name="text">
-                            <string>SessionSort</string>
-                          </property>
-                        </widget>
-                      </item>
-                      <item>
-                        <spacer name="spacer91">
-                          <property name="orientation">
-                            <enum>Qt::Horizontal</enum>
-                          </property>
-                          <property name="sizeHint">
-                            <size>
-                              <width>20</width>
-                              <height>0</height>
-                            </size>
-                          </property>
-                        </spacer>
-                      </item>
-                      <item>
-                        <widget class="QLabel" name="edition">
-                          <property name="text">
-                            <string>ЛИЧНЫЙ АРХИВ</string>
-                          </property>
-                        </widget>
-                      </item>
-                    </layout>
-                  </item>
-                  <item>
-                    <widget class="QLabel" name="subtitle">
+                    <widget class="QLabel" name="sourceCaption">
                       <property name="text">
-                        <string>Всё, что нужно проекту. В одной папке.</string>
+                        <string>Откуда брать файлы</string>
                       </property>
                       <property name="role" stdset="0">
-                        <string>muted</string>
+                        <string>caption</string>
                       </property>
                     </widget>
                   </item>
                   <item>
-                    <widget class="QFrame" name="ruleTop">
-                      <property name="role" stdset="0">
-                        <string>line</string>
-                      </property>
+                    <widget class="QFrame" name="sourceBox">
+                      <layout class="QVBoxLayout" name="sourceBoxLayout">
+                        <property name="leftMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="topMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="rightMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="bottomMargin">
+                          <number>0</number>
+                        </property>
+                        <property name="spacing">
+                          <number>0</number>
+                        </property>
+                        <item>
+                          <widget class="QListWidget" name="sources">
+                            <property name="minimumSize">
+                              <size>
+                                <width>0</width>
+                                <height>106</height>
+                              </size>
+                            </property>
+                            <property name="maximumSize">
+                              <size>
+                                <width>16777215</width>
+                                <height>130</height>
+                              </size>
+                            </property>
+                            <property name="accessibleName">
+                              <string>Папки-источники</string>
+                            </property>
+                          </widget>
+                        </item>
+                        <item>
+                          <widget class="QFrame" name="sourceToolbar">
+                            <layout class="QHBoxLayout" name="sourceButtons">
+                              <property name="leftMargin">
+                                <number>7</number>
+                              </property>
+                              <property name="topMargin">
+                                <number>7</number>
+                              </property>
+                              <property name="rightMargin">
+                                <number>7</number>
+                              </property>
+                              <property name="bottomMargin">
+                                <number>7</number>
+                              </property>
+                              <property name="spacing">
+                                <number>6</number>
+                              </property>
+                              <item>
+                                <widget class="QPushButton" name="add_source">
+                                  <property name="text">
+                                    <string>Добавить папку…</string>
+                                  </property>
+                                </widget>
+                              </item>
+                              <item>
+                                <widget class="QPushButton" name="remove_source">
+                                  <property name="text">
+                                    <string>−</string>
+                                  </property>
+                                  <property name="toolTip">
+                                    <string>Убрать выбранную папку из источников</string>
+                                  </property>
+                                  <property name="accessibleName">
+                                    <string>Убрать выбранную папку</string>
+                                  </property>
+                                </widget>
+                              </item>
+                              <item>
+                                <spacer name="spacer129">
+                                  <property name="orientation">
+                                    <enum>Qt::Horizontal</enum>
+                                  </property>
+                                  <property name="sizeHint">
+                                    <size>
+                                      <width>20</width>
+                                      <height>0</height>
+                                    </size>
+                                  </property>
+                                </spacer>
+                              </item>
+                            </layout>
+                          </widget>
+                        </item>
+                      </layout>
                     </widget>
                   </item>
                   <item>
                     <widget class="QLabel" name="projectCaption">
                       <property name="text">
-                        <string>01  /  ПАПКА ПРОЕКТА</string>
+                        <string>Куда складывать</string>
                       </property>
                       <property name="role" stdset="0">
-                        <string>section</string>
+                        <string>caption</string>
                       </property>
                     </widget>
                   </item>
@@ -231,277 +273,62 @@ QLabel#folderFoot { color:#826334; font-size:11px; }
                         <number>0</number>
                       </property>
                       <property name="spacing">
-                        <number>10</number>
+                        <number>8</number>
                       </property>
-                      <item>
-                        <widget class="QLineEdit" name="project">
-                          <property name="readOnly">
-                            <bool>true</bool>
-                          </property>
-                          <property name="placeholderText">
-                            <string>Куда складываем материалы?</string>
-                          </property>
-                        </widget>
-                      </item>
                       <item>
                         <widget class="QPushButton" name="choose_project">
                           <property name="text">
-                            <string>Выбрать…</string>
+                            <string>Выбрать папку проекта…</string>
+                          </property>
+                          <property name="minimumSize">
+                            <size>
+                              <width>0</width>
+                              <height>46</height>
+                            </size>
                           </property>
                         </widget>
                       </item>
                       <item>
                         <widget class="QPushButton" name="open_project">
                           <property name="text">
-                            <string>Открыть ↗</string>
+                            <string>↗</string>
                           </property>
-                        </widget>
-                      </item>
-                    </layout>
-                  </item>
-                  <item>
-                    <layout class="QHBoxLayout" name="sourceHeading">
-                      <property name="leftMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="topMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="rightMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="bottomMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="spacing">
-                        <number>10</number>
-                      </property>
-                      <item>
-                        <widget class="QLabel" name="sourceCaption">
-                          <property name="text">
-                            <string>02  /  ИСТОЧНИКИ</string>
+                          <property name="toolTip">
+                            <string>Открыть папку проекта в Finder или Проводнике</string>
                           </property>
-                          <property name="role" stdset="0">
-                            <string>section</string>
+                          <property name="accessibleName">
+                            <string>Открыть папку проекта</string>
                           </property>
-                        </widget>
-                      </item>
-                      <item>
-                        <spacer name="spacer163">
-                          <property name="orientation">
-                            <enum>Qt::Horizontal</enum>
-                          </property>
-                          <property name="sizeHint">
+                          <property name="maximumSize">
                             <size>
-                              <width>20</width>
-                              <height>0</height>
+                              <width>46</width>
+                              <height>16777215</height>
                             </size>
                           </property>
-                        </spacer>
-                      </item>
-                      <item>
-                        <widget class="QLabel" name="sourceHint">
-                          <property name="text">
-                            <string>Только новые файлы</string>
-                          </property>
-                          <property name="role" stdset="0">
-                            <string>muted</string>
-                          </property>
                         </widget>
                       </item>
                     </layout>
-                  </item>
-                  <item>
-                    <widget class="QListWidget" name="sources">
-                      <property name="minimumSize">
-                        <size>
-                          <width>0</width>
-                          <height>54</height>
-                        </size>
-                      </property>
-                      <property name="maximumSize">
-                        <size>
-                          <width>16777215</width>
-                          <height>68</height>
-                        </size>
-                      </property>
-                    </widget>
-                  </item>
-                  <item>
-                    <layout class="QHBoxLayout" name="sourceButtons">
-                      <property name="leftMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="topMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="rightMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="bottomMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="spacing">
-                        <number>10</number>
-                      </property>
-                      <item>
-                        <widget class="QPushButton" name="add_source">
-                          <property name="text">
-                            <string>+  Добавить источник</string>
-                          </property>
-                        </widget>
-                      </item>
-                      <item>
-                        <widget class="QPushButton" name="remove_source">
-                          <property name="text">
-                            <string>Убрать выбранный</string>
-                          </property>
-                        </widget>
-                      </item>
-                      <item>
-                        <spacer name="spacer207">
-                          <property name="orientation">
-                            <enum>Qt::Horizontal</enum>
-                          </property>
-                          <property name="sizeHint">
-                            <size>
-                              <width>20</width>
-                              <height>0</height>
-                            </size>
-                          </property>
-                        </spacer>
-                      </item>
-                    </layout>
-                  </item>
-                  <item>
-                    <widget class="QLabel" name="categoryCaption">
-                      <property name="text">
-                        <string>03  /  РАСКЛАДЫВАЕМ ПО ПОЛОЧКАМ</string>
-                      </property>
-                      <property name="role" stdset="0">
-                        <string>section</string>
-                      </property>
-                    </widget>
-                  </item>
-                  <item>
-                    <layout class="QHBoxLayout" name="categoryRow">
-                      <property name="leftMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="topMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="rightMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="bottomMargin">
-                        <number>0</number>
-                      </property>
-                      <property name="spacing">
-                        <number>10</number>
-                      </property>
-                      <item>
-                        <widget class="QLabel" name="category0">
-                          <property name="text">
-                            <string>Видео</string>
-                          </property>
-                          <property name="role" stdset="0">
-                            <string>chip</string>
-                          </property>
-                        </widget>
-                      </item>
-                      <item>
-                        <widget class="QLabel" name="category1">
-                          <property name="text">
-                            <string>Аудио</string>
-                          </property>
-                          <property name="role" stdset="0">
-                            <string>chip</string>
-                          </property>
-                        </widget>
-                      </item>
-                      <item>
-                        <widget class="QLabel" name="category2">
-                          <property name="text">
-                            <string>Изображения</string>
-                          </property>
-                          <property name="role" stdset="0">
-                            <string>chip</string>
-                          </property>
-                        </widget>
-                      </item>
-                      <item>
-                        <widget class="QLabel" name="category3">
-                          <property name="text">
-                            <string>Документы</string>
-                          </property>
-                          <property name="role" stdset="0">
-                            <string>chip</string>
-                          </property>
-                        </widget>
-                      </item>
-                      <item>
-                        <widget class="QLabel" name="category4">
-                          <property name="text">
-                            <string>Архивы</string>
-                          </property>
-                          <property name="role" stdset="0">
-                            <string>chip</string>
-                          </property>
-                        </widget>
-                      </item>
-                      <item>
-                        <widget class="QLabel" name="category5">
-                          <property name="text">
-                            <string>Прочее</string>
-                          </property>
-                          <property name="role" stdset="0">
-                            <string>chip</string>
-                          </property>
-                        </widget>
-                      </item>
-                      <item>
-                        <spacer name="spacer269">
-                          <property name="orientation">
-                            <enum>Qt::Horizontal</enum>
-                          </property>
-                          <property name="sizeHint">
-                            <size>
-                              <width>20</width>
-                              <height>0</height>
-                            </size>
-                          </property>
-                        </spacer>
-                      </item>
-                    </layout>
-                  </item>
-                  <item>
-                    <widget class="QLabel" name="copyHint">
-                      <property name="text">
-                        <string>Копируем бережно — оригиналы остаются на месте.</string>
-                      </property>
-                      <property name="role" stdset="0">
-                        <string>muted</string>
-                      </property>
-                    </widget>
                   </item>
                   <item>
                     <widget class="QFrame" name="sessionPanel">
                       <layout class="QHBoxLayout" name="sessionLayout">
                         <property name="leftMargin">
-                          <number>14</number>
+                          <number>0</number>
                         </property>
                         <property name="topMargin">
-                          <number>14</number>
+                          <number>0</number>
                         </property>
                         <property name="rightMargin">
-                          <number>14</number>
+                          <number>0</number>
                         </property>
                         <property name="bottomMargin">
-                          <number>14</number>
+                          <number>0</number>
                         </property>
                         <property name="spacing">
-                          <number>12</number>
+                          <number>18</number>
+                        </property>
+                        <property name="topMargin">
+                          <number>20</number>
                         </property>
                         <item>
                           <layout class="QVBoxLayout" name="stateLabels">
@@ -518,19 +345,19 @@ QLabel#folderFoot { color:#826334; font-size:11px; }
                               <number>0</number>
                             </property>
                             <property name="spacing">
-                              <number>4</number>
+                              <number>5</number>
                             </property>
                             <item>
                               <widget class="QLabel" name="state">
                                 <property name="text">
-                                  <string>СЕССИЯ ВЫКЛЮЧЕНА</string>
+                                  <string>Выберите папки</string>
                                 </property>
                               </widget>
                             </item>
                             <item>
                               <widget class="QLabel" name="stateHint">
                                 <property name="text">
-                                  <string>Начните сессию, когда будете готовы.</string>
+                                  <string>Оригиналы останутся на месте.</string>
                                 </property>
                                 <property name="role" stdset="0">
                                   <string>muted</string>
@@ -540,7 +367,7 @@ QLabel#folderFoot { color:#826334; font-size:11px; }
                           </layout>
                         </item>
                         <item>
-                          <spacer name="spacer318">
+                          <spacer name="spacer212">
                             <property name="orientation">
                               <enum>Qt::Horizontal</enum>
                             </property>
@@ -555,7 +382,13 @@ QLabel#folderFoot { color:#826334; font-size:11px; }
                         <item>
                           <widget class="QPushButton" name="toggle">
                             <property name="text">
-                              <string>Включить сессию</string>
+                              <string>Начать сбор</string>
+                            </property>
+                            <property name="minimumSize">
+                              <size>
+                                <width>158</width>
+                                <height>42</height>
+                              </size>
                             </property>
                           </widget>
                         </item>
@@ -563,7 +396,7 @@ QLabel#folderFoot { color:#826334; font-size:11px; }
                     </widget>
                   </item>
                   <item>
-                    <layout class="QHBoxLayout" name="historyHeading">
+                    <layout class="QHBoxLayout" name="historyRow">
                       <property name="leftMargin">
                         <number>0</number>
                       </property>
@@ -577,20 +410,26 @@ QLabel#folderFoot { color:#826334; font-size:11px; }
                         <number>0</number>
                       </property>
                       <property name="spacing">
-                        <number>10</number>
+                        <number>8</number>
                       </property>
                       <item>
-                        <widget class="QLabel" name="historyCaption">
+                        <widget class="QToolButton" name="historyToggle">
                           <property name="text">
-                            <string>ЖУРНАЛ СЕССИИ</string>
+                            <string>Журнал</string>
                           </property>
-                          <property name="role" stdset="0">
-                            <string>section</string>
+                          <property name="checkable">
+                            <bool>true</bool>
+                          </property>
+                          <property name="arrowType">
+                            <enum>Qt::RightArrow</enum>
+                          </property>
+                          <property name="toolButtonStyle">
+                            <enum>Qt::ToolButtonTextBesideIcon</enum>
                           </property>
                         </widget>
                       </item>
                       <item>
-                        <spacer name="spacer348">
+                        <spacer name="spacer250">
                           <property name="orientation">
                             <enum>Qt::Horizontal</enum>
                           </property>
@@ -605,7 +444,7 @@ QLabel#folderFoot { color:#826334; font-size:11px; }
                       <item>
                         <widget class="QLabel" name="historyHint">
                           <property name="text">
-                            <string>Здесь появятся обработанные файлы</string>
+                            <string>Нет операций</string>
                           </property>
                           <property name="role" stdset="0">
                             <string>muted</string>
@@ -615,92 +454,70 @@ QLabel#folderFoot { color:#826334; font-size:11px; }
                     </layout>
                   </item>
                   <item>
-                    <widget class="QTableWidget" name="history">
-                      <property name="minimumSize">
-                        <size>
-                          <width>0</width>
-                          <height>100</height>
-                        </size>
-                      </property>
-                      <property name="alternatingRowColors">
-                        <bool>true</bool>
-                      </property>
-                      <property name="showGrid">
-                        <bool>false</bool>
-                      </property>
-                      <column>
-                        <property name="text">
-                          <string>Время</string>
+                    <widget class="QFrame" name="historyPanel">
+                      <layout class="QVBoxLayout" name="historyLayout">
+                        <property name="leftMargin">
+                          <number>0</number>
                         </property>
-                      </column>
-                      <column>
-                        <property name="text">
-                          <string>Файл</string>
+                        <property name="topMargin">
+                          <number>0</number>
                         </property>
-                      </column>
-                      <column>
-                        <property name="text">
-                          <string>Категория</string>
+                        <property name="rightMargin">
+                          <number>0</number>
                         </property>
-                      </column>
-                      <column>
-                        <property name="text">
-                          <string>Результат</string>
+                        <property name="bottomMargin">
+                          <number>0</number>
                         </property>
-                      </column>
+                        <property name="spacing">
+                          <number>0</number>
+                        </property>
+                        <item>
+                          <widget class="QTableWidget" name="history">
+                            <property name="minimumSize">
+                              <size>
+                                <width>0</width>
+                                <height>148</height>
+                              </size>
+                            </property>
+                            <property name="maximumSize">
+                              <size>
+                                <width>16777215</width>
+                                <height>148</height>
+                              </size>
+                            </property>
+                            <property name="alternatingRowColors">
+                              <bool>true</bool>
+                            </property>
+                            <property name="showGrid">
+                              <bool>false</bool>
+                            </property>
+                            <column>
+                              <property name="text">
+                                <string>Время</string>
+                              </property>
+                            </column>
+                            <column>
+                              <property name="text">
+                                <string>Файл</string>
+                              </property>
+                            </column>
+                            <column>
+                              <property name="text">
+                                <string>Категория</string>
+                              </property>
+                            </column>
+                            <column>
+                              <property name="text">
+                                <string>Результат</string>
+                              </property>
+                            </column>
+                          </widget>
+                        </item>
+                      </layout>
                     </widget>
                   </item>
                 </layout>
               </widget>
-            </item>
-            <item>
-              <layout class="QHBoxLayout" name="folderFooter">
-                <property name="leftMargin">
-                  <number>0</number>
-                </property>
-                <property name="topMargin">
-                  <number>0</number>
-                </property>
-                <property name="rightMargin">
-                  <number>0</number>
-                </property>
-                <property name="bottomMargin">
-                  <number>0</number>
-                </property>
-                <property name="spacing">
-                  <number>10</number>
-                </property>
-                <item>
-                  <widget class="QLabel" name="folderFoot">
-                    <property name="text">
-                      <string>SESSIONSORT  /  ВАШИ МАТЕРИАЛЫ НА МЕСТЕ</string>
-                    </property>
-                  </widget>
-                </item>
-                <item>
-                  <spacer name="spacer400">
-                    <property name="orientation">
-                      <enum>Qt::Horizontal</enum>
-                    </property>
-                    <property name="sizeHint">
-                      <size>
-                        <width>20</width>
-                        <height>0</height>
-                      </size>
-                    </property>
-                  </spacer>
-                </item>
-                <item>
-                  <widget class="QLabel" name="footerMode">
-                    <property name="text">
-                      <string>РЕЖИМ: КОПИРОВАНИЕ</string>
-                    </property>
-                    <property name="role" stdset="0">
-                      <string>muted</string>
-                    </property>
-                  </widget>
-                </item>
-              </layout>
             </item>
           </layout>
         </widget>

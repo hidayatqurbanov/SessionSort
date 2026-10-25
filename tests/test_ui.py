@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 try:
-    from PySide6.QtCore import QStandardPaths
+    from PySide6.QtCore import QStandardPaths, Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
     from sessionsort.ui import Window
@@ -68,6 +68,58 @@ class WindowTests(unittest.TestCase):
                     window.worker.wait(10000)
                     app.processEvents()
                 window.close()
+
+    def test_start_readiness_and_source_removal(self):
+        app = QApplication.instance() or QApplication([])
+        app.setApplicationName("SessionSortTests")
+        QStandardPaths.setTestModeEnabled(True)
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, project = root / "source", root / "project"
+            source.mkdir()
+            project.mkdir()
+            window = Window()
+            window.settings_file = root / "settings.json"
+            window.project.clear()
+            window.sources.clear()
+            window.show()
+            try:
+                self.assertFalse(window.toggle.isEnabled())
+                self.assertTrue(window.empty_sources.isVisible())
+                window.sources.addItem(str(source))
+                self.assertFalse(window.empty_sources.isVisible())
+                self.assertFalse(window.toggle.isEnabled())
+                window.project.setText(str(project))
+                self.assertTrue(window.toggle.isEnabled())
+                self.assertIn("project", window.choose_project.text())
+                window.sources.setCurrentRow(0)
+                QTest.mouseClick(window.remove_source, Qt.MouseButton.LeftButton)
+                self.assertEqual(window.sources.count(), 0)
+                self.assertFalse(window.toggle.isEnabled())
+                self.assertFalse(window.remove_source.isEnabled())
+            finally:
+                window.close()
+
+    def test_history_disclosure_returns_to_compact_window(self):
+        app = QApplication.instance() or QApplication([])
+        app.setApplicationName("SessionSortTests")
+        QStandardPaths.setTestModeEnabled(True)
+        window = Window()
+        window.show()
+        app.processEvents()
+        try:
+            compact_height = window.height()
+            self.assertFalse(window.history.isVisible())
+            QTest.mouseClick(window.historyToggle, Qt.MouseButton.LeftButton)
+            app.processEvents()
+            self.assertTrue(window.history.isVisible())
+            self.assertGreater(window.height(), compact_height)
+            QTest.mouseClick(window.historyToggle, Qt.MouseButton.LeftButton)
+            app.processEvents()
+            self.assertFalse(window.history.isVisible())
+            self.assertEqual(window.height(), compact_height)
+        finally:
+            window.close()
 
 
 if __name__ == "__main__":

@@ -5,14 +5,15 @@ from threading import Event
 import json
 import sys
 
-from PySide6.QtCore import QThread, Signal, QStandardPaths, QUrl, QFile, QIODevice
-from PySide6.QtGui import QDesktopServices, QColor
+from PySide6.QtCore import QThread, Signal, QStandardPaths, QUrl, QFile, QIODevice, Qt, QSize, QEvent
+from PySide6.QtGui import QDesktopServices, QColor, QFontDatabase
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QApplication, QMainWindow, QWidget, QVBoxLayout,
     QLabel, QPushButton, QLineEdit, QListWidget, QFileDialog,
     QMessageBox, QTableWidget, QTableWidgetItem, QHeaderView,
     QDialog, QPlainTextEdit, QGraphicsDropShadowEffect,
+    QToolButton, QFrame, QStyle, QStyledItemDelegate,
 )
 from .engine import Session
 
@@ -42,6 +43,27 @@ class Worker(QThread):
             self.session.stop()
 
 
+class FolderDelegate(QStyledItemDelegate):
+    """Показывает имена папок, сохраняя полные пути в модели."""
+
+    def sizeHint(self, option, index):
+        return QSize(0, 44)
+
+    def paint(self, painter, option, index):
+        path = Path(index.data())
+        painter.save()
+        if option.state & QStyle.StateFlag.State_Selected:
+            painter.fillRect(option.rect, QColor("#e5edf4"))
+        icon = option.widget.style().standardIcon(QStyle.StandardPixmap.SP_DirIcon)
+        icon.paint(painter, option.rect.x() + 12, option.rect.y() + 9, 26, 26)
+        text = option.rect.adjusted(50, 0, -12, 0)
+        painter.setFont(option.font)
+        painter.setPen(QColor("#383631"))
+        painter.drawText(text, Qt.AlignmentFlag.AlignVCenter,
+                         option.fontMetrics.elidedText(path.name or str(path), Qt.TextElideMode.ElideMiddle, text.width()))
+        painter.restore()
+
+
 class Window(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -49,7 +71,8 @@ class Window(QMainWindow):
         self.session = None
         self.failure = False
         self.setWindowTitle("SessionSort")
-        self.resize(960, 780)
+        self.resize(760, 520)
+        self.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont))
         ui_file = QFile(str(Path(__file__).with_name("mainwindow.ui")))
         if not ui_file.open(QIODevice.OpenModeFlag.ReadOnly):
             raise RuntimeError(ui_file.errorString())
@@ -62,21 +85,42 @@ class Window(QMainWindow):
             raise RuntimeError(loader.errorString())
         self.setCentralWidget(root)
         self.setMinimumSize(root.minimumSize())
-        for name, kind in (("project", QLineEdit), ("sources", QListWidget),
+        self.project = QLineEdit(self)
+        self.project.hide()
+        for name, kind in (("sources", QListWidget),
                            ("state", QLabel), ("stateHint", QLabel),
                            ("historyHint", QLabel), ("history", QTableWidget),
                            ("choose_project", QPushButton), ("add_source", QPushButton),
-                           ("remove_source", QPushButton), ("toggle", QPushButton)):
-            setattr(self, name, root.findChild(kind, name))
+                           ("remove_source", QPushButton), ("toggle", QPushButton),
+                           ("historyToggle", QToolButton), ("historyPanel", QFrame),
+                           ("open_button", QPushButton)):
+            setattr(self, name, root.findChild(kind, "open_project" if name == "open_button" else name))
         self.choose_project.clicked.connect(self.pick_project)
-        root.findChild(QPushButton, "open_project").clicked.connect(self.open_project)
+        self.open_button.clicked.connect(self.open_project)
         self.add_source.clicked.connect(self.pick_source)
         self.remove_source.clicked.connect(self.delete_source)
         self.toggle.clicked.connect(self.toggle_session)
         self.history.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.history.verticalHeader().setVisible(False)
         self.history.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        for name, blur, offset, alpha in (("folder", 22, 6, 65), ("paper", 10, 3, 42)):
+        self.choose_project.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_DirIcon))
+        self.choose_project.setIconSize(QSize(24, 24))
+        self.sources.setItemDelegate(FolderDelegate(self.sources))
+        self.empty_sources = QLabel("Добавьте папку с новыми файлами", self.sources.viewport())
+        self.empty_sources.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.empty_sources.setStyleSheet("color:#827e74; background:transparent;")
+        self.empty_sources.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.sources.viewport().installEventFilter(self)
+        self.project.textChanged.connect(self.refresh_controls)
+        self.sources.model().rowsInserted.connect(self.refresh_controls)
+        self.sources.model().rowsRemoved.connect(self.refresh_controls)
+        self.sources.model().modelReset.connect(self.refresh_controls)
+        self.sources.itemSelectionChanged.connect(self.refresh_controls)
+        self.historyPanel.hide()
+        self.historyToggle.toggled.connect(self.show_history)
+        self.toggle.setDefault(True)
+        self._compact_height = self.height()
+        for name, blur, offset, alpha in (("folder", 16, 4, 45), ("paper", 7, 2, 30)):
             surface = root.findChild(QWidget, name)
             shadow = QGraphicsDropShadowEffect(surface)
             shadow.setBlurRadius(blur)
@@ -86,6 +130,45 @@ class Window(QMainWindow):
         directory = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))
         self.settings_file = directory / "settings.json"
         self.load_settings()
+        self.refresh_controls()
+
+    def eventFilter(self, watched, event):
+        if watched is self.sources.viewport() and event.type() == QEvent.Type.Resize:
+            self.empty_sources.setGeometry(self.sources.viewport().rect())
+        return super().eventFilter(watched, event)
+
+    def refresh_controls(self, *_):
+        busy = self.worker is not None
+        has_project = bool(self.project.text())
+        has_sources = bool(self.sources.count())
+        self.choose_project.setEnabled(not busy)
+        self.add_source.setEnabled(not busy)
+        self.remove_source.setEnabled(not busy and self.sources.currentRow() >= 0)
+        self.open_button.setEnabled(has_project)
+        self.toggle.setEnabled(not self.worker.stop_requested.is_set() if busy else has_project and has_sources)
+        for index in range(self.sources.count()):
+            self.sources.item(index).setToolTip(self.sources.item(index).text())
+        self.empty_sources.setVisible(not has_sources)
+        self.empty_sources.setGeometry(self.sources.viewport().rect())
+        if has_project:
+            path = Path(self.project.text())
+            self.choose_project.setText((path.name or str(path)) + "  ▾")
+            self.choose_project.setToolTip(str(path))
+        else:
+            self.choose_project.setText("Выбрать папку проекта…")
+            self.choose_project.setToolTip("Папка, куда будут копироваться новые файлы")
+        if not busy:
+            self.state.setText("Готово к работе" if has_project and has_sources else "Выберите папки")
+            self.stateHint.setText("Оригиналы останутся на месте.")
+
+    def show_history(self, expanded):
+        if expanded:
+            self._compact_height = self.height()
+        self.historyToggle.setArrowType(Qt.ArrowType.DownArrow if expanded else Qt.ArrowType.RightArrow)
+        self.historyPanel.setVisible(expanded)
+        self.centralWidget().layout().activate()
+        height = self._compact_height + 164 if expanded else self._compact_height
+        self.resize(self.width(), max(height, self.minimumSizeHint().height()))
 
     def pick_project(self):
         folder = QFileDialog.getExistingDirectory(self, "Папка проекта")
@@ -141,8 +224,8 @@ class Window(QMainWindow):
         if self.worker is not None:
             self.worker.stop_requested.set()
             self.toggle.setEnabled(False)
-            self.state.setText("ЗАВЕРШАЕМ ТЕКУЩУЮ ОПЕРАЦИЮ…")
-            self.stateHint.setText("Дожидаемся окончания копирования.")
+            self.state.setText("Завершаем копирование…")
+            self.stateHint.setText("Текущий файл будет скопирован до конца.")
             return
         if not self.project.text() or not self.sources.count():
             QMessageBox.warning(self, "Не хватает папок", "Выберите проект и добавьте источник.")
@@ -150,7 +233,7 @@ class Window(QMainWindow):
         self.save_settings()
         self.failure = False
         self.history.setRowCount(0)
-        self.historyHint.setText("Ожидаем новые материалы")
+        self.historyHint.setText("Ожидаем новые файлы")
         self.session = Session(self.project.text(),
                                [self.sources.item(i).text() for i in range(self.sources.count())])
         self.worker = Worker(self.session)
@@ -160,15 +243,15 @@ class Window(QMainWindow):
         self.worker.finished.connect(self.session_finished)
         for widget in (self.choose_project, self.add_source, self.remove_source):
             widget.setEnabled(False)
-        self.state.setText("ПОДГОТОВКА СЕССИИ…")
-        self.stateHint.setText("Запоминаем файлы, которые уже есть в источниках.")
-        self.toggle.setText("Выключить сессию")
+        self.state.setText("Подготовка…")
+        self.stateHint.setText("Проверяем выбранные папки.")
+        self.toggle.setText("Остановить")
         self.worker.start()
 
     def session_ready(self):
         if self.worker and not self.worker.stop_requested.is_set():
-            self.state.setText("СЕССИЯ ВКЛЮЧЕНА · КОПИРОВАНИЕ")
-            self.stateHint.setText("Новые материалы отправятся в папку проекта.")
+            self.state.setText("Сбор включён")
+            self.stateHint.setText("Оригиналы остаются на месте.")
             self.style_session(True)
 
     def style_session(self, active):
@@ -190,20 +273,24 @@ class Window(QMainWindow):
             item = QTableWidgetItem(value)
             item.setToolTip(data["source"] + "\n" + data["destination"] + "\n" + data["detail"])
             self.history.setItem(row, column, item)
-        self.historyHint.setText(f"Записей: {self.history.rowCount()}")
+        copied = sum(op.status == "Скопировано" for op in self.session.operations)
+        errors = sum(op.status == "Ошибка" for op in self.session.operations)
+        self.historyHint.setText(f"Скопировано: {copied}" + (f" · Ошибок: {errors}" if errors else ""))
+        if data["status"] == "Ошибка":
+            self.historyToggle.setChecked(True)
         self.history.scrollToBottom()
 
     def session_finished(self):
         worker = self.worker
         self.worker = None
         worker.deleteLater()
-        self.state.setText("СЕССИЯ ВЫКЛЮЧЕНА")
-        self.stateHint.setText("Материалы на месте. Можно начать новую сессию.")
+        self.state.setText("Сбор завершён")
+        self.stateHint.setText("Оригиналы остались на месте.")
         self.style_session(False)
-        self.toggle.setText("Включить сессию")
+        self.toggle.setText("Начать сбор")
         self.toggle.setEnabled(True)
-        for widget in (self.choose_project, self.add_source, self.remove_source):
-            widget.setEnabled(True)
+        self.refresh_controls()
+        self.state.setText("Сбор завершён" if not self.failure else "Сессия не запущена")
         if not self.failure:
             self.show_report()
 
@@ -211,6 +298,7 @@ class Window(QMainWindow):
         dialog = QDialog(self)
         dialog.setWindowTitle("Сессия завершена")
         dialog.resize(560, 440)
+        dialog.setStyleSheet(self.centralWidget().styleSheet())
         layout = QVBoxLayout(dialog)
         text = QPlainTextEdit()
         text.setReadOnly(True)
