@@ -5,13 +5,14 @@ from threading import Event
 import json
 import sys
 
-from PySide6.QtCore import QThread, Signal, QStandardPaths, QUrl
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtCore import QThread, Signal, QStandardPaths, QUrl, QFile, QIODevice
+from PySide6.QtGui import QDesktopServices, QColor
+from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QLineEdit, QListWidget, QFileDialog,
     QMessageBox, QTableWidget, QTableWidgetItem, QHeaderView,
-    QDialog, QPlainTextEdit,
+    QDialog, QPlainTextEdit, QGraphicsDropShadowEffect,
 )
 from .engine import Session
 
@@ -47,74 +48,41 @@ class Window(QMainWindow):
         self.worker = None
         self.session = None
         self.failure = False
-        self.setWindowTitle("SessionSort · первый прототип")
-        self.resize(900, 720)
-        root = QWidget()
+        self.setWindowTitle("SessionSort")
+        self.resize(960, 780)
+        ui_file = QFile(str(Path(__file__).with_name("mainwindow.ui")))
+        if not ui_file.open(QIODevice.OpenModeFlag.ReadOnly):
+            raise RuntimeError(ui_file.errorString())
+        loader = QUiLoader()
+        try:
+            root = loader.load(ui_file, self)
+        finally:
+            ui_file.close()
+        if root is None:
+            raise RuntimeError(loader.errorString())
         self.setCentralWidget(root)
-        layout = QVBoxLayout(root)
-        layout.setContentsMargins(28, 24, 28, 24)
-        layout.setSpacing(14)
-        title = QLabel("SessionSort")
-        title.setObjectName("title")
-        layout.addWidget(title)
-        layout.addWidget(QLabel("Новые материалы — в папку текущего проекта"))
-        layout.addWidget(QLabel("ПАПКА ПРОЕКТА"))
-        row = QHBoxLayout()
-        self.project = QLineEdit()
-        self.project.setReadOnly(True)
-        self.project.setPlaceholderText("Выберите папку назначения")
-        self.choose_project = QPushButton("Выбрать")
+        self.setMinimumSize(root.minimumSize())
+        for name, kind in (("project", QLineEdit), ("sources", QListWidget),
+                           ("state", QLabel), ("stateHint", QLabel),
+                           ("historyHint", QLabel), ("history", QTableWidget),
+                           ("choose_project", QPushButton), ("add_source", QPushButton),
+                           ("remove_source", QPushButton), ("toggle", QPushButton)):
+            setattr(self, name, root.findChild(kind, name))
         self.choose_project.clicked.connect(self.pick_project)
-        open_button = QPushButton("Открыть")
-        open_button.clicked.connect(self.open_project)
-        row.addWidget(self.project, 1)
-        row.addWidget(self.choose_project)
-        row.addWidget(open_button)
-        layout.addLayout(row)
-        layout.addWidget(QLabel("ИСТОЧНИКИ · только новые файлы верхнего уровня"))
-        self.sources = QListWidget()
-        self.sources.setMaximumHeight(105)
-        layout.addWidget(self.sources)
-        row = QHBoxLayout()
-        self.add_source = QPushButton("Добавить источник")
+        root.findChild(QPushButton, "open_project").clicked.connect(self.open_project)
         self.add_source.clicked.connect(self.pick_source)
-        self.remove_source = QPushButton("Удалить выбранный")
         self.remove_source.clicked.connect(self.delete_source)
-        row.addWidget(self.add_source)
-        row.addWidget(self.remove_source)
-        row.addStretch()
-        layout.addLayout(row)
-        layout.addWidget(QLabel("Режим прототипа: копирование · оригиналы остаются на месте"))
-        layout.addWidget(QLabel("Video · Audio · Images · Documents · Archives · Other"))
-        layout.addWidget(QLabel("Пропускаются скрытые файлы, .tmp, .part, .crdownload, .download"))
-        self.state = QLabel("СЕССИЯ ВЫКЛЮЧЕНА")
-        self.state.setObjectName("state")
-        layout.addWidget(self.state)
-        self.toggle = QPushButton("Включить сессию")
-        self.toggle.setObjectName("toggle")
         self.toggle.clicked.connect(self.toggle_session)
-        layout.addWidget(self.toggle)
-        layout.addWidget(QLabel("ПОСЛЕДНИЕ ДЕЙСТВИЯ"))
-        self.history = QTableWidget(0, 4)
-        self.history.setHorizontalHeaderLabels(["Время", "Файл", "Категория", "Результат"])
         self.history.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.history.verticalHeader().setVisible(False)
         self.history.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        layout.addWidget(self.history, 1)
-        self.setStyleSheet("""
-            QMainWindow { background: #f3f5fa; }
-            QWidget { color: #202c43; font-size: 13px; }
-            QLabel#title { font-size: 30px; font-weight: 700; }
-            QLabel#state { padding: 12px; background: #e5eaf4; border-radius: 8px;
-                           font-weight: 700; }
-            QLineEdit, QListWidget, QTableWidget { background: white; border: 1px solid #d5ddeb;
-                                                 padding: 6px; border-radius: 6px; }
-            QPushButton { background: #e3e9f4; padding: 9px 15px; border: none;
-                          border-radius: 6px; }
-            QPushButton:hover { background: #d2ddef; }
-            QPushButton:disabled { color: #8c95a5; }
-            QPushButton#toggle { background: #315ce7; color: white; font-size: 16px;
-                                 font-weight: 600; padding: 13px; }
-        """)
+        for name, blur, offset, alpha in (("folder", 22, 6, 65), ("paper", 10, 3, 42)):
+            surface = root.findChild(QWidget, name)
+            shadow = QGraphicsDropShadowEffect(surface)
+            shadow.setBlurRadius(blur)
+            shadow.setOffset(0, offset)
+            shadow.setColor(QColor(63, 45, 17, alpha))
+            surface.setGraphicsEffect(shadow)
         directory = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))
         self.settings_file = directory / "settings.json"
         self.load_settings()
@@ -174,6 +142,7 @@ class Window(QMainWindow):
             self.worker.stop_requested.set()
             self.toggle.setEnabled(False)
             self.state.setText("ЗАВЕРШАЕМ ТЕКУЩУЮ ОПЕРАЦИЮ…")
+            self.stateHint.setText("Дожидаемся окончания копирования.")
             return
         if not self.project.text() or not self.sources.count():
             QMessageBox.warning(self, "Не хватает папок", "Выберите проект и добавьте источник.")
@@ -181,6 +150,7 @@ class Window(QMainWindow):
         self.save_settings()
         self.failure = False
         self.history.setRowCount(0)
+        self.historyHint.setText("Ожидаем новые материалы")
         self.session = Session(self.project.text(),
                                [self.sources.item(i).text() for i in range(self.sources.count())])
         self.worker = Worker(self.session)
@@ -191,12 +161,22 @@ class Window(QMainWindow):
         for widget in (self.choose_project, self.add_source, self.remove_source):
             widget.setEnabled(False)
         self.state.setText("ПОДГОТОВКА СЕССИИ…")
+        self.stateHint.setText("Запоминаем файлы, которые уже есть в источниках.")
         self.toggle.setText("Выключить сессию")
         self.worker.start()
 
     def session_ready(self):
         if self.worker and not self.worker.stop_requested.is_set():
             self.state.setText("СЕССИЯ ВКЛЮЧЕНА · КОПИРОВАНИЕ")
+            self.stateHint.setText("Новые материалы отправятся в папку проекта.")
+            self.style_session(True)
+
+    def style_session(self, active):
+        for widget in (self.state, self.toggle):
+            widget.setProperty("active", active)
+            widget.style().unpolish(widget)
+            widget.style().polish(widget)
+            widget.update()
 
     def session_failed(self, message):
         self.failure = True
@@ -210,6 +190,7 @@ class Window(QMainWindow):
             item = QTableWidgetItem(value)
             item.setToolTip(data["source"] + "\n" + data["destination"] + "\n" + data["detail"])
             self.history.setItem(row, column, item)
+        self.historyHint.setText(f"Записей: {self.history.rowCount()}")
         self.history.scrollToBottom()
 
     def session_finished(self):
@@ -217,6 +198,8 @@ class Window(QMainWindow):
         self.worker = None
         worker.deleteLater()
         self.state.setText("СЕССИЯ ВЫКЛЮЧЕНА")
+        self.stateHint.setText("Материалы на месте. Можно начать новую сессию.")
+        self.style_session(False)
         self.toggle.setText("Включить сессию")
         self.toggle.setEnabled(True)
         for widget in (self.choose_project, self.add_source, self.remove_source):
