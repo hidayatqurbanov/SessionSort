@@ -103,6 +103,17 @@ class FeatureTests(unittest.TestCase):
         self.assertTrue(source.exists())
         self.assertFalse((self.project / 'Documents/x.txt').exists())
 
+    def test_move_syncs_category_and_project_before_deleting_source(self):
+        self.begin('move')
+        synchronized = []
+        def synchronize(path):
+            self.assertTrue((self.source / 'x.txt').exists())
+            synchronized.append(path)
+        with patch('sessionsort.engine.sync_directory', side_effect=synchronize):
+            source = self.collect()
+        self.assertEqual(synchronized, [self.project / 'Documents', self.project])
+        self.assertFalse(source.exists())
+
     def test_destination_changed_during_move_preserves_original(self):
         self.begin('move')
         from sessionsort.engine import digest

@@ -588,7 +588,8 @@ class Window(QMainWindow):
             if session:
                 text.setPlainText(session['report'])
             else:
-                text.setPlainText('\n\n'.join(f"{op['timestamp']} · {op['action']} · {op['status']}\n{op['source']}\n→ {op['destination']}\n{op['detail']}" for op in self.store.recent()))
+                labels = {'copy': 'Копирование', 'move': 'Перемещение', 'undo': 'Отмена'}
+                text.setPlainText('\n\n'.join(f"{op['timestamp']} · {labels.get(op['action'], op['action'])} · {op['status']}\n{op['source']}\n→ {op['destination']}\n{op['detail']}" for op in self.store.recent()))
         selector.currentIndexChanged.connect(change)
         change()
         layout.addWidget(text)

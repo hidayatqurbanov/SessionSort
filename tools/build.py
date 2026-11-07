@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import sys
 import subprocess
+import shutil
 import PyInstaller.__main__
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
@@ -38,3 +39,8 @@ else:
     render(256, icon)
 options += ['--icon', str(icon)]
 PyInstaller.__main__.run(options)
+if sys.platform == 'darwin':
+    subprocess.run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent',
+                    str(root / 'dist/SessionSort.app'), str(root / 'dist/SessionSort-macOS.zip')], check=True)
+else:
+    shutil.make_archive(str(root / 'dist/SessionSort-Windows'), 'zip', root / 'dist', 'SessionSort')

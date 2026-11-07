@@ -255,6 +255,7 @@ class Session:
             if digest(destination) != fingerprint:
                 raise OSError('Содержимое копии не прошло проверку.')
             sync_directory(folder)
+            sync_directory(self.project)
             record = dict(source=str(source), destination=str(destination),
                           signature=list(signature(destination)), digest=fingerprint,
                           category=category, size=expected[0], action=self.mode,
