@@ -2,14 +2,18 @@
 
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QFormLayout, QLineEdit,
     QCheckBox, QPlainTextEdit, QLabel, QDialogButtonBox, QMessageBox, QTabWidget,
-    QWidget)
+    QWidget, QHBoxLayout, QPushButton)
 from .engine import validate_rules
+from .shortcut import ShortcutRecorder
 
 
 class Preferences(QDialog):
     def __init__(self, window):
         super().__init__(window)
         self.owner = window
+        self._previous_hotkey = window.hotkey.value
+        self._applied = False
+        window.hotkey.close()
         self.setWindowTitle('Настройки SessionSort')
         self.setStyleSheet(window.centralWidget().styleSheet())
         self.resize(540, 440)
@@ -17,11 +21,19 @@ class Preferences(QDialog):
         tabs = QTabWidget()
         general = QWidget()
         form = QFormLayout(general)
-        self.hotkey = QLineEdit(window.options['hotkey'])
-        self.hotkey.setPlaceholderText('Ctrl+Alt+S · пустое поле — отключить')
-        form.addRow('Глобальная клавиша', self.hotkey)
-        hint = QLabel('Латинская буква или цифра с Ctrl, Alt, Shift, Meta (Command).\nРаботает, когда открыто другое приложение.')
+        self.hotkey = ShortcutRecorder(window.options['hotkey'])
+        hotkey_row = QHBoxLayout()
+        hotkey_row.addWidget(self.hotkey, 1)
+        clear = QPushButton('Убрать')
+        clear.setFixedHeight(32)
+        clear.setAutoDefault(False)
+        clear.clicked.connect(self.hotkey.clear)
+        hotkey_row.addWidget(clear)
+        form.addRow('Глобальная клавиша', hotkey_row)
+        hint = QLabel('Нажмите на сочетание и зажмите новые клавиши вместе.\nВо время настройки глобальная клавиша временно отключена.')
         hint.setWordWrap(True)
+        hint.setMinimumHeight(42)
+        self.hotkey.hint.connect(hint.setText)
         form.addRow(hint)
         self.notifications = QCheckBox('Уведомлять об успешной обработке')
         self.notifications.setChecked(window.options['notifications'])
@@ -64,7 +76,7 @@ class Preferences(QDialog):
             patterns = ['*' + p if p.startswith('.') else p for p in patterns]
             if any('/' in p or '\\' in p for p in patterns):
                 raise ValueError('Укажите маску имени файла, без пути к папке.')
-            value = self.hotkey.text().strip()
+            value = self.hotkey.value()
             self.owner.hotkey.register(value)
             previous = self.owner.options.copy()
             self.owner.options.update(rules={k: sorted(v) for k, v in rules.items()},
@@ -74,6 +86,15 @@ class Preferences(QDialog):
                 self.owner.options = previous
                 self.owner.hotkey.register(previous['hotkey'])
                 return
+            self._applied = True
             self.accept()
         except (ValueError, OSError) as exc:
             QMessageBox.warning(self, 'Настройки не применены', str(exc))
+
+    def done(self, result):
+        if not self._applied:
+            try:
+                self.owner.hotkey.register(self._previous_hotkey)
+            except (ValueError, OSError) as exc:
+                QMessageBox.warning(self.owner, 'Горячая клавиша недоступна', str(exc))
+        super().done(result)

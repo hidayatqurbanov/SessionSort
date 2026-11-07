@@ -7,6 +7,12 @@ from PySide6.QtCore import QObject, Signal, QAbstractNativeEventFilter
 from PySide6.QtWidgets import QApplication
 
 
+MAC_KEY_CODES = {
+    'A':0,'S':1,'D':2,'F':3,'H':4,'G':5,'Z':6,'X':7,'C':8,'V':9,'B':11,
+    'Q':12,'W':13,'E':14,'R':15,'Y':16,'T':17,'1':18,'2':19,'3':20,'4':21,
+    '6':22,'5':23,'9':25,'7':26,'8':28,'0':29,'O':31,'U':32,'I':34,
+    'P':35,'L':37,'J':38,'K':40,'N':45,'M':46}
+
 def parse_hotkey(value):
     parts = value.upper().replace(' ', '').split('+')
     if len(parts) < 2 or len(parts[-1]) != 1 or parts[-1] not in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789':
@@ -98,13 +104,9 @@ class MacHotkey:
         status = self.lib.InstallEventHandler(target, self.callback, 1, C.byref(event_type), None, C.byref(self.handler))
         if status:
             raise ValueError(f'Не удалось подключить горячую клавишу (macOS: {status}).')
-        keys = {
-            'A':0,'S':1,'D':2,'F':3,'H':4,'G':5,'Z':6,'X':7,'C':8,'V':9,'B':11,
-            'Q':12,'W':13,'E':14,'R':15,'Y':16,'T':17,'1':18,'2':19,'3':20,'4':21,
-            '6':22,'5':23,'9':25,'7':26,'8':28,'0':29,'O':31,'U':32,'I':34,
-            'P':35,'L':37,'J':38,'K':40,'N':45,'M':46}
+
         mask = sum({'META':256, 'SHIFT':512, 'ALT':2048, 'CTRL':4096}[m] for m in modifiers)
-        status = self.lib.RegisterEventHotKey(keys[key], mask, self.key_id, target, 1, C.byref(self.ref))
+        status = self.lib.RegisterEventHotKey(MAC_KEY_CODES[key], mask, self.key_id, target, 1, C.byref(self.ref))
         if status:
             self.close()
             raise ValueError(f'Сочетание занято или недоступно (macOS: {status}). Выберите другое.')
