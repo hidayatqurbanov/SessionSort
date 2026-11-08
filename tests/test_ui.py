@@ -130,7 +130,7 @@ class WindowTests(unittest.TestCase):
             window.settings_file = root / "settings.json"
             window.project.setText(str(project))
             window.sources.clear()
-            window.sources.addItem(str(source))
+            window.add_source_path(source)
             reports = []
             window.show_report = lambda: reports.append(window.session.report())
             window.show()
@@ -185,17 +185,17 @@ class WindowTests(unittest.TestCase):
             try:
                 self.assertFalse(window.toggle.isEnabled())
                 self.assertTrue(window.empty_sources.isVisible())
-                window.sources.addItem(str(source))
+                window.add_source_path(source)
                 self.assertFalse(window.empty_sources.isVisible())
                 self.assertFalse(window.toggle.isEnabled())
                 window.project.setText(str(project))
                 self.assertTrue(window.toggle.isEnabled())
-                self.assertIn("project", window.choose_project.text())
+                self.assertIn("project", window.open_button.text())
                 window.sources.setCurrentRow(0)
-                QTest.mouseClick(window.remove_source, Qt.MouseButton.LeftButton)
+                QTest.mouseClick(window.sources.itemWidget(window.sources.item(0)).remove, Qt.MouseButton.LeftButton)
                 self.assertEqual(window.sources.count(), 0)
                 self.assertFalse(window.toggle.isEnabled())
-                self.assertFalse(window.remove_source.isEnabled())
+                self.assertFalse(window.enable_all.isEnabled())
             finally:
                 window.close()
 
