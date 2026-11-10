@@ -1,0 +1,33 @@
+name: Publish desktop release
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-release.yml]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 42427759332
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: release-assets
+          merge-multiple: true
+      - name: Publish tested applications
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > release-notes.md <<'NOTES'
+          Компактный интерфейс SessionSort: несколько источников, копирование и перемещение, сортировка, отмена и журнал операций.
+
+          **macOS:** скачать SessionSort-macOS.zip, распаковать и открыть SessionSort.app.
+          **Windows:** скачать SessionSort-Windows.zip, распаковать всю папку и запустить SessionSort.exe. Библиотеки рядом с exe нужно сохранить.
+
+          Python и PyCharm для запуска сборок не нужны. Версия предварительная: 1.0 RC2. Сборка macOS без издательской подписи и нотариального заверения Apple. Интерфейс Windows ещё требует ручной проверки.
+          NOTES
+          gh release create v1.0.0-rc.2 release-assets/SessionSort-macOS.zip release-assets/SessionSort-Windows.zip --target 93da7019038bcf1939f6ad6a678d1677ca0f7d4f --title 'SessionSort 1.0 RC2' --notes-file release-notes.md --prerelease
