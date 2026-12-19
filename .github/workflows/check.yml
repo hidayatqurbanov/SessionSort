@@ -8,6 +8,7 @@ permissions:
   contents: read
 jobs:
   desktop:
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -18,15 +19,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
-      - run: python -m pip install -r requirements-build.txt
-      - name: Test files and window
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: python -m unittest discover -s tests -v
+      - run: python -m pip install -r requirements-build.txt -r requirements-dev.txt
+      - name: Test functions, failures and coverage
+        run: python tools/test.py
+      - name: Save test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Test-results-${{ runner.os }}
+          path: build/test-results/
+          retention-days: 30
       - name: Build desktop application
         run: python tools/build.py
+      - name: Package test reports
+        run: python -c "import shutil; shutil.make_archive('dist/SessionSort-tests-${{ runner.os }}', 'zip', 'build/test-results')"
       - uses: actions/upload-artifact@v4
         with:
           name: SessionSort-${{ runner.os }}
           path: dist/*.zip
-          retention-days: 14
+          retention-days: 30

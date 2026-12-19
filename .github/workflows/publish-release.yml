@@ -1,33 +1,67 @@
 name: Publish desktop release
 on:
-  push:
-    branches: [main]
-    paths: [.github/workflows/publish-release.yml]
-  workflow_dispatch:
+  workflow_run:
+    workflows: [Checks and desktop builds]
+    types: [completed]
 permissions:
   actions: read
   contents: write
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
 jobs:
   publish:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          run-id: 42427759332
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 2
+      - name: Check version change
+        id: version
+        shell: bash
+        run: |
+          if git diff --name-only HEAD^ HEAD -- VERSION | grep -qx VERSION; then
+            version=$(cat VERSION)
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.changed == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: SessionSort-*
           path: release-assets
           merge-multiple: true
       - name: Publish tested applications
+        if: steps.version.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+          BUILD_URL: ${{ github.event.workflow_run.html_url }}
+        shell: bash
         run: |
-          cat > release-notes.md <<'NOTES'
-          Компактный интерфейс SessionSort: несколько источников, копирование и перемещение, сортировка, отмена и журнал операций.
-
-          **macOS:** скачать SessionSort-macOS.zip, распаковать и открыть SessionSort.app.
-          **Windows:** скачать SessionSort-Windows.zip, распаковать всю папку и запустить SessionSort.exe. Библиотеки рядом с exe нужно сохранить.
-
-          Python и PyCharm для запуска сборок не нужны. Версия предварительная: 1.0 RC2. Сборка macOS без издательской подписи и нотариального заверения Apple. Интерфейс Windows ещё требует ручной проверки.
-          NOTES
-          gh release create v1.0.0-rc.2 release-assets/SessionSort-macOS.zip release-assets/SessionSort-Windows.zip --target 93da7019038bcf1939f6ad6a678d1677ca0f7d4f --title 'SessionSort 1.0 RC2' --notes-file release-notes.md --prerelease
+          set -euo pipefail
+          test -s release-assets/SessionSort-macOS.zip
+          test -s release-assets/SessionSort-Windows.zip
+          test -s release-assets/SessionSort-tests-macOS.zip
+          test -s release-assets/SessionSort-tests-Windows.zip
+          (cd release-assets && sha256sum *.zip > SHA256SUMS.txt)
+          cp docs/RELEASE_NOTES.md release-notes.md
+          printf '\nПроверки и сборки: %s\nИсходный коммит: `%s`\n' "$BUILD_URL" "$RELEASE_SHA" >> release-notes.md
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo 'Версия уже существует; опубликованные файлы не заменяются.'
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" --target "$RELEASE_SHA" --title "SessionSort ${RELEASE_TAG#v}" --notes-file release-notes.md --draft
+          gh release upload "$RELEASE_TAG" release-assets/*.zip release-assets/SHA256SUMS.txt
+          gh release edit "$RELEASE_TAG" --draft=false --latest
