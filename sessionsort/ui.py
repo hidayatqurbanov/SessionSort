@@ -7,7 +7,7 @@ import sys
 from dataclasses import asdict
 
 from PySide6.QtCore import QThread, Signal, QStandardPaths, QUrl, QFile, QIODevice, Qt, QSize, QEvent, QTimer, QLockFile, QSignalBlocker, QCollator, QLocale
-from PySide6.QtGui import QDesktopServices, QColor, QFontDatabase, QIcon, QPixmap, QPainter
+from PySide6.QtGui import QDesktopServices, QColor, QFontDatabase, QIcon, QPixmap, QPainter, QPalette, QFont, QAction, QKeySequence
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout,
@@ -15,12 +15,34 @@ from PySide6.QtWidgets import (
     QMessageBox, QTableWidget, QTableWidgetItem, QHeaderView,
     QDialog, QPlainTextEdit, QComboBox, QHBoxLayout, QSystemTrayIcon, QMenu,
     QListWidgetItem, QStyledItemDelegate,
-    QToolButton, QFrame, QStyle, QCheckBox, QButtonGroup, QSizePolicy,
+    QToolButton, QToolBar, QFrame, QGroupBox, QStyle, QCheckBox, QButtonGroup, QSizePolicy,
 )
 from .engine import Session, CATEGORIES, validate_rules
 from .storage import HistoryStore
 from .platform import Hotkey
 from .preferences import Preferences
+from .report import SessionReportDialog
+
+
+SOURCE_ROW_HEIGHT = 32
+
+
+def source_background(palette, index):
+    base = palette.color(QPalette.ColorRole.Base)
+    if index % 2 == 0:
+        return base
+    alternate = palette.color(QPalette.ColorRole.AlternateBase)
+    difference = abs(alternate.lightnessF() - base.lightnessF())
+    # Некоторые палитры Qt возвращают белый AlternateBase даже в тёмной теме.
+    # Сохраняем системный оттенок, если он даёт умеренное чередование.
+    if 0.015 <= difference <= 0.12:
+        return alternate
+    text = palette.color(QPalette.ColorRole.Text)
+    return QColor.fromRgbF(
+        base.redF() * 0.96 + text.redF() * 0.04,
+        base.greenF() * 0.96 + text.greenF() * 0.04,
+        base.blueF() * 0.96 + text.blueF() * 0.04,
+        base.alphaF())
 
 
 def source_path(item):
@@ -93,36 +115,39 @@ class SourceItem(QListWidgetItem):
 class SourceDelegate(QStyledItemDelegate):
     def paint(self, painter, option, index):
         # Состояние хранится в модели, а галочка отображается виджетом строки.
-        painter.fillRect(option.rect, QColor('#ffffff'))
+        painter.fillRect(option.rect, source_background(option.palette, index.row()))
 
     def updateEditorGeometry(self, editor, option, index):
         editor.setGeometry(option.rect)
 
     def sizeHint(self, option, index):
-        return QSize(0, 40)
+        return QSize(0, SOURCE_ROW_HEIGHT)
 
 
 class SourceRow(QWidget):
     def __init__(self, window, item):
         super().__init__()
         self.setObjectName('sourceRow')
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAutoFillBackground(True)
+        self.setBackgroundRole(QPalette.ColorRole.Base)
+        self.list_widget = window.sources
+        self.item = item
         self.path = Path(source_path(item))
         self.checkbox = QCheckBox()
-        self.checkbox.setAccessibleName('Собирать из ' + self.path.name)
-        self.name = QLabel(self.path.name or str(self.path))
-        self.name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.checkbox.setAccessibleName('Брать файлы из папки ' + self.path.name)
+        self.checkbox.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.checkbox.setAccessibleDescription(str(self.path))
         self.remove = QPushButton('−')
         self.remove.setProperty('role', 'remove')
-        self.remove.setFixedSize(32, 32)
-        self.remove.setAccessibleName('Убрать источник ' + self.path.name)
+        self.remove.setFixedSize(24, 24)
+        self.remove.setFlat(True)
+        self.remove.setAccessibleName('Убрать папку из списка: ' + self.path.name)
         self.remove.setToolTip('Убрать из списка. Папка и файлы останутся на месте.')
         self.remove.setAutoDefault(False)
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(4, 0, 0, 0)
-        layout.setSpacing(10)
-        layout.addWidget(self.checkbox)
-        layout.addWidget(self.name, 1)
+        layout.setContentsMargins(8, 0, 4, 1)
+        layout.setSpacing(8)
+        layout.addWidget(self.checkbox, 1)
         layout.addWidget(self.remove)
         self.setToolTip(str(self.path))
         self.checkbox.setChecked(item.checkState() == Qt.CheckState.Checked)
@@ -133,11 +158,29 @@ class SourceRow(QWidget):
         with QSignalBlocker(self.checkbox):
             self.checkbox.setChecked(item.checkState() == Qt.CheckState.Checked)
         available = self.path.is_dir()
-        self.name.setText((self.path.name or str(self.path)) + ('' if available else ' · Недоступна'))
-        if self.name.property('unavailable') != (not available):
-            self.name.setProperty('unavailable', not available)
-            self.name.style().unpolish(self.name)
-            self.name.style().polish(self.name)
+        self._label = (self.path.name or str(self.path)) + ('' if available else ' · Недоступна')
+        self.update_label()
+        self.setBackgroundRole(QPalette.ColorRole.Base)
+
+    def background_color(self):
+        return source_background(self.palette(), self.list_widget.row(self.item))
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), self.background_color())
+        painter.setPen(self.palette().color(QPalette.ColorRole.Mid))
+        painter.drawLine(0, self.height() - 1, self.width() - 1, self.height() - 1)
+
+    def update_label(self):
+        text = self.checkbox.fontMetrics().elidedText(
+            getattr(self, '_label', self.path.name), Qt.TextElideMode.ElideMiddle,
+            max(0, self.checkbox.width() - 28))
+        self.checkbox.setText(text.replace('&', '&&'))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.update_label()
 
 
 class Window(QMainWindow):
@@ -152,9 +195,13 @@ class Window(QMainWindow):
         self._loading = True
         self.options = dict(mode='copy', rules={k: sorted(v) for k, v in CATEGORIES.items()},
                             patterns=[], notifications=False, hotkey='Ctrl+Alt+S')
-        self.setWindowTitle("SessionSort")
+        self.setWindowTitle("Сбор файлов")
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, False)
+        self.setWindowFlag(Qt.WindowType.WindowFullscreenButtonHint, False)
         self.setWindowIcon(QIcon(str(Path(__file__).with_name('assets') / 'icon.svg')))
-        self.resize(760, 560)
+        self.resize(560, 360)
+        self._source_count_for_size = None
+        self._resize_pending = False
         self.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont))
         ui_file = QFile(str(Path(__file__).with_name("mainwindow.ui")))
         if not ui_file.open(QIODevice.OpenModeFlag.ReadOnly):
@@ -167,9 +214,25 @@ class Window(QMainWindow):
         if root is None:
             raise RuntimeError(loader.errorString())
         self.setCentralWidget(root)
-        chevron = (Path(__file__).with_name('assets') / 'chevron.svg').as_posix()
-        root.setStyleSheet(root.styleSheet() + f'\nQComboBox::down-arrow {{ image:url("{chevron}"); width:10px; height:6px; }}')
+        command_bar = self.findChild(QFrame, 'commandBar')
+        root.layout().removeWidget(command_bar)
+        self.command_toolbar = QToolBar('Сбор', self)
+        self.command_toolbar.setObjectName('collectionToolbar')
+        self.command_toolbar.setMovable(False)
+        self.command_toolbar.setFloatable(False)
+        self.command_toolbar.setAllowedAreas(Qt.ToolBarArea.TopToolBarArea)
+        self.command_toolbar.addWidget(command_bar)
+        self.addToolBar(Qt.ToolBarArea.TopToolBarArea, self.command_toolbar)
         self.setMinimumSize(root.minimumSize())
+        small = self.font()
+        small.setPointSizeF(max(11, small.pointSizeF() - 2))
+        for name in ('project_path', 'stateHint', 'source_count', 'source_help', 'historyHint'):
+            self.findChild(QLabel, name).setFont(small)
+        for name in ('projectCaption', 'modeCaption', 'sourceCaption', 'state'):
+            label = self.findChild(QLabel, name)
+            font = label.font()
+            font.setWeight(QFont.Weight.Medium)
+            label.setFont(font)
         self.project = QLineEdit(self)
         self.project.hide()
         for name, kind in (("sources", QListWidget),
@@ -180,35 +243,78 @@ class Window(QMainWindow):
                            ("toggle", QPushButton),
                            ("historyToggle", QToolButton), ("historyPanel", QFrame),
                            ("open_button", QPushButton)):
-            setattr(self, name, root.findChild(kind, "open_project" if name == "open_button" else name))
+            setattr(self, name, self.findChild(kind, "open_project" if name == "open_button" else name))
         self.choose_project.clicked.connect(self.pick_project)
         self.choose_project.setFixedWidth(104)
         self.open_button.clicked.connect(self.open_project)
+        self.open_button.setFlat(False)
+        self.open_button.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.open_button.setMaximumWidth(16777215)
+        self.open_button.setMinimumWidth(0)
         self.add_source.clicked.connect(self.pick_source)
         self.enable_all.clicked.connect(lambda: self.set_all_sources(True))
         self.disable_all.clicked.connect(lambda: self.set_all_sources(False))
         self.toggle.clicked.connect(self.toggle_session)
-        self.mode = QComboBox(self)
-        self.mode.hide()
-        self.mode.addItem('Копировать', 'copy')
-        self.mode.addItem('Перемещать', 'move')
-        self.copy_mode = root.findChild(QPushButton, 'copy_mode')
-        self.move_mode = root.findChild(QPushButton, 'move_mode')
-        self.mode_group = QButtonGroup(self)
-        self.mode_group.addButton(self.copy_mode, 0)
-        self.mode_group.addButton(self.move_mode, 1)
-        self.mode_group.idClicked.connect(self.mode.setCurrentIndex)
-        self.preferences_button = root.findChild(QPushButton, 'preferences_button')
-        self.preferences_button.setIcon(QIcon(str(Path(__file__).with_name('assets') / 'settings.svg')))
+        self.mode = self.findChild(QComboBox, 'mode')
+        self.mode.setFixedHeight(32)
+        self.mode.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.mode.setItemData(0, 'copy')
+        self.mode.setItemData(1, 'move')
+        self.preferences_button = self.findChild(QPushButton, 'preferences_button')
+        self.preferences_button.setIcon(QIcon())
+        self.preferences_button.setText('Настройки…')
+        self.preferences_button.setFixedSize(104, 32)
+        self.preferences_button.setFlat(False)
+        self.preferences_button.setToolTip('Горячая клавиша, уведомления и правила обработки файлов')
         self.preferences_button.clicked.connect(self.show_preferences)
-        self.project_path = root.findChild(QLabel, 'project_path')
-        self.stateHint.setMinimumWidth(240)
-        self.source_count = root.findChild(QLabel, 'source_count')
-        self.sourceCaption = root.findChild(QLabel, 'sourceCaption')
-        self.undo_button = root.findChild(QPushButton, 'undo_button')
+        self.preferences_button.show()
+        self.project_path = self.findChild(QLabel, 'project_path')
+        self.project_path.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.project_path.installEventFilter(self)
+        self.stateHint.setMinimumWidth(0)
+        self.stateHint.setMinimumHeight(self.stateHint.fontMetrics().lineSpacing() * 3)
+        self.stateHint.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.stateHint.setWordWrap(True)
+        self.source_count = self.findChild(QLabel, 'source_count')
+        self.sourceCaption = self.findChild(QLabel, 'sourceCaption')
+        self.source_help = self.findChild(QLabel, 'source_help')
+        self.undo_button = self.findChild(QPushButton, 'undo_button')
+        self.undo_button.setText('Отменить действие')
+        self.undo_button.setIcon(QIcon.fromTheme('arrow.uturn.backward', self.style().standardIcon(QStyle.StandardPixmap.SP_ArrowBack)))
+        self.undo_button.setFixedSize(184, 32)
+        self.undo_button.setFlat(False)
+        self.undo_button.setToolTip('Отменить последнее копирование или перемещение файла (' + QKeySequence(QKeySequence.StandardKey.Undo).toString(QKeySequence.SequenceFormat.NativeText) + ')')
+        self.undo_button.setAccessibleName('Отменить последнюю операцию')
         self.undo_button.clicked.connect(self.undo_last)
-        self.history_scope = root.findChild(QComboBox, 'history_scope')
-        self.session_report = root.findChild(QPlainTextEdit, 'session_report')
+        app_menu = self.menuBar().addMenu('SessionSort')
+        self.preferences_action = QAction('Настройки…', self)
+        self.preferences_action.setMenuRole(QAction.MenuRole.PreferencesRole)
+        self.preferences_action.setShortcut(QKeySequence.StandardKey.Preferences)
+        self.preferences_action.triggered.connect(self.show_preferences)
+        app_menu.addAction(self.preferences_action)
+        quit_action = QAction('Завершить SessionSort', self)
+        quit_action.setMenuRole(QAction.MenuRole.QuitRole)
+        quit_action.setShortcut(QKeySequence.StandardKey.Quit)
+        quit_action.triggered.connect(self.quit_app)
+        app_menu.addAction(quit_action)
+        collection_menu = self.menuBar().addMenu('Сбор')
+        self.toggle_action = QAction('Начать сбор', self)
+        self.toggle_action.triggered.connect(self.toggle_session)
+        collection_menu.addAction(self.toggle_action)
+        edit_menu = self.menuBar().addMenu('Правка')
+        self.undo_action = QAction('Отменить последнюю операцию', self)
+        self.undo_action.setShortcut(QKeySequence.StandardKey.Undo)
+        self.undo_action.triggered.connect(self.undo_last)
+        edit_menu.addAction(self.undo_action)
+        self.findChild(QLabel, 'projectCaption').setBuddy(self.choose_project)
+        self.findChild(QLabel, 'modeCaption').setBuddy(self.mode)
+        self.mode.setAccessibleName('Действие с файлами')
+        self.sources.setAccessibleDescription('Папки, в которых отслеживаются новые файлы')
+        self.state.setAccessibleDescription('Состояние сбора')
+        self.state.setWordWrap(True)
+        self.history_scope = self.findChild(QComboBox, 'history_scope')
+        self.history_scope.setAccessibleName('Сессия для просмотра')
+        self.session_report = self.findChild(QPlainTextEdit, 'session_report')
         self.session_report.setReadOnly(True)
         self.history_scope.currentIndexChanged.connect(self.change_history_scope)
         self.mode.currentIndexChanged.connect(self.mode_changed)
@@ -216,12 +322,14 @@ class Window(QMainWindow):
         self.history.verticalHeader().setVisible(False)
         self.history.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.open_button.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_DirIcon))
-        self.open_button.setIconSize(QSize(24, 24))
+        self.open_button.setIconSize(QSize(16, 16))
         self.sources.setSortingEnabled(True)
+        self.sources.setAlternatingRowColors(True)
+        self.sources.setUniformItemSizes(True)
         self.sources.setItemDelegate(SourceDelegate(self.sources))
-        self.empty_sources = QLabel("Добавьте папку с новыми файлами", self.sources.viewport())
+        self.empty_sources = QLabel("Добавьте папку, из которой нужно брать файлы", self.sources.viewport())
         self.empty_sources.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.empty_sources.setStyleSheet("color:#818188; background:transparent;")
+        self.empty_sources.setAutoFillBackground(False)
         self.empty_sources.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.sources.viewport().installEventFilter(self)
         self.project.textChanged.connect(self.refresh_controls)
@@ -230,8 +338,11 @@ class Window(QMainWindow):
         self.sources.model().modelReset.connect(self.refresh_controls)
         self.sources.itemChanged.connect(self.source_changed)
         self.historyPanel.hide()
+        self.historyToggle.setAutoRaise(True)
+        self.historyToggle.setStyleSheet('QToolButton { border:0; background:transparent; padding:0; }')
         self.historyToggle.toggled.connect(self.show_history)
         self.toggle.setDefault(True)
+        self.toggle.setFixedWidth(144)
         self._compact_height = self.height()
         directory = Path(data_directory) if data_directory else Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))
         self.settings_file = directory / "settings.json"
@@ -251,7 +362,7 @@ class Window(QMainWindow):
         for data in events:
             self.render_operation(data)
         if events:
-            self.historyHint.setText('Предыдущие операции')
+            self.historyHint.setText('Ранее обработанные файлы')
         unfinished = self.store.unfinished()
         if unfinished:
             message = '\n'.join(f"{r['source']} → {r['destination']}" for r in unfinished)
@@ -262,6 +373,7 @@ class Window(QMainWindow):
         self.source_timer.start(2000)
         self.populate_history_scopes()
         self.refresh_controls()
+        self.fit_content()
 
     def add_source_path(self, path, enabled=True):
         if self.worker or self.undo_worker:
@@ -273,7 +385,7 @@ class Window(QMainWindow):
         item.setData(Qt.ItemDataRole.UserRole, path)
         item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
         item.setCheckState(Qt.CheckState.Checked if enabled else Qt.CheckState.Unchecked)
-        item.setSizeHint(QSize(0, 40))
+        item.setSizeHint(QSize(0, SOURCE_ROW_HEIGHT))
         self.sources.addItem(item)
         self.sources.setItemWidget(item, SourceRow(self, item))
         self.refresh_controls()
@@ -309,8 +421,6 @@ class Window(QMainWindow):
 
     def mode_changed(self, *_):
         self.options['mode'] = self.mode.currentData()
-        self.copy_mode.setChecked(self.mode.currentData() == 'copy')
-        self.move_mode.setChecked(self.mode.currentData() == 'move')
         self.refresh_controls()
         if hasattr(self, 'settings_file'):
             self.save_settings()
@@ -354,9 +464,9 @@ class Window(QMainWindow):
         painter.drawEllipse(13, 14, 7, 7) if active else painter.drawRect(13, 14, 7, 7)
         painter.end()
         self.tray.setIcon(QIcon(image))
-        self.tray.setToolTip('SessionSort — ' + ('сбор включён' if active else 'сбор выключен'))
-        self.tray_status.setText('● Сессия включена' if active else '■ Сессия выключена')
-        self.tray_toggle.setText('Остановить' if active else 'Начать сбор')
+        self.tray.setToolTip('SessionSort — ' + ('отслеживание файлов включено' if active else 'отслеживание файлов выключено'))
+        self.tray_status.setText('● Отслеживание файлов включено' if active else '■ Отслеживание файлов выключено')
+        self.tray_toggle.setText('Остановить сбор' if active else 'Начать сбор')
 
     def reveal(self):
         self.showNormal()
@@ -365,7 +475,7 @@ class Window(QMainWindow):
 
     def quit_app(self):
         if self.worker or self.undo_worker:
-            QMessageBox.information(self, 'Сессия работает', 'Сначала остановите сбор и дождитесь завершения операции.')
+            QMessageBox.information(self, 'Идёт обработка файлов', 'Нажмите «Остановить сбор» и дождитесь завершения обработки файла.')
             self.reveal()
             return
         self.quitting = True
@@ -378,6 +488,8 @@ class Window(QMainWindow):
             return True
         if watched is self.sources.viewport() and event.type() == QEvent.Type.Resize:
             self.empty_sources.setGeometry(self.sources.viewport().rect())
+        if watched is self.project_path and event.type() == QEvent.Type.Resize:
+            self.update_project_path()
         return super().eventFilter(watched, event)
 
     def refresh_controls(self, *_):
@@ -387,20 +499,35 @@ class Window(QMainWindow):
         self.choose_project.setEnabled(not busy)
         self.add_source.setEnabled(not busy)
         count, enabled = self.sources.count(), len(self.active_sources())
-        self.sourceCaption.setText(f'Источники · {count}')
-        self.source_count.setText(f'Включено {enabled} из {count}')
+        self.sourceCaption.setText('Откуда брать файлы')
+        self.source_help.setText('Чтобы начать сбор, отметьте хотя бы одну папку.' if count and not enabled else
+                                 'Новые файлы будут браться только из отмеченных папок.')
+        if count != self._source_count_for_size:
+            self._source_count_for_size = count
+            self.sources.setFixedHeight(SOURCE_ROW_HEIGHT * max(2, min(count, 6)) + 2 * self.sources.frameWidth())
+            if not self._resize_pending:
+                self._resize_pending = True
+                QTimer.singleShot(0, self.fit_content)
+        self.source_count.setText(f'Выбрано папок: {enabled} из {count}')
         self.enable_all.setEnabled(not busy and enabled < count)
         self.disable_all.setEnabled(not busy and enabled > 0)
         self.open_button.setEnabled(has_project)
         available = has_project and Path(self.project.text()).is_dir() and any(Path(p).is_dir() for p in self.active_sources())
         self.toggle.setEnabled(not self.undo_worker and ((not self.worker.stop_requested.is_set()) if self.worker else available and not busy))
+        self.toggle_action.setText(self.toggle.text())
+        self.toggle_action.setEnabled(self.toggle.isEnabled())
         self.mode.setEnabled(not busy)
-        self.copy_mode.setEnabled(not busy)
-        self.move_mode.setEnabled(not busy)
         self.sources.setEnabled(not busy)
         self.preferences_button.setEnabled(not busy)
+        self.preferences_action.setEnabled(not busy)
         self.undo_button.setEnabled(bool(self.session and self.session.last_success and not self.session.undo_done)
                                    and not self.undo_worker and not (self.worker and self.worker.stop_requested.is_set()))
+        self.undo_action.setEnabled(self.undo_button.isEnabled())
+        self.undo_button.setToolTip(
+            'Отменить последнее копирование или перемещение файла (' +
+            QKeySequence(QKeySequence.StandardKey.Undo).toString(QKeySequence.SequenceFormat.NativeText) + ')'
+            if self.undo_button.isEnabled() else
+            'Пока нечего отменять. Кнопка станет доступна после копирования или перемещения файла.')
         if self.tray:
             self.tray_toggle.setEnabled(self.toggle.isEnabled())
         for index in range(self.sources.count()):
@@ -409,37 +536,85 @@ class Window(QMainWindow):
             row = self.sources.itemWidget(item)
             if row:
                 row.sync(item)
+        focus_order = [self.undo_button, self.preferences_button, self.toggle,
+                       self.open_button, self.choose_project, self.mode, self.add_source]
+        for index in range(self.sources.count()):
+            row = self.sources.itemWidget(self.sources.item(index))
+            if row:
+                focus_order.extend((row.checkbox, row.remove))
+        focus_order.extend((self.enable_all, self.disable_all, self.historyToggle, self.history_scope, self.history))
+        for before, after in zip(focus_order, focus_order[1:]):
+            QWidget.setTabOrder(before, after)
         self.sources.viewport().update()
         self.empty_sources.setVisible(not self.sources.count())
         self.empty_sources.setGeometry(self.sources.viewport().rect())
         if has_project:
             path = Path(self.project.text())
-            self.open_button.setText(path.name or str(path))
+            self.open_button.setText(self.open_button.fontMetrics().elidedText(
+                path.name or str(path), Qt.TextElideMode.ElideMiddle, max(48, self.open_button.width() - 40)))
+            self.open_button.setToolTip(str(path))
             self.choose_project.setText("Изменить…")
             self.choose_project.setToolTip(str(path))
-            self.project_path.setText(str(path))
+            self.update_project_path()
         else:
             self.choose_project.setText("Выбрать…")
-            self.open_button.setText("Выберите папку проекта")
-            self.choose_project.setToolTip("Папка, куда будут копироваться новые файлы")
+            self.open_button.setText("Не выбрана")
+            self.choose_project.setToolTip("Папка, в которой будут собраны новые файлы")
             self.project_path.clear()
         if not busy:
             if has_project and not Path(self.project.text()).is_dir():
                 self.state.setText('Папка проекта недоступна')
-            elif has_sources and not any(Path(p).is_dir() for p in self.active_sources()):
-                self.state.setText('Источники недоступны')
+            elif not has_project:
+                self.state.setText('Выберите папку для файлов')
+            elif not count:
+                self.state.setText('Добавьте исходные папки')
+            elif not has_sources:
+                self.state.setText('Не выбраны папки для сбора')
+            elif not any(Path(p).is_dir() for p in self.active_sources()):
+                self.state.setText('Исходные папки недоступны')
             else:
-                self.state.setText('Готово к сбору' if available else 'Выберите папки')
-            self.stateHint.setText('Оригиналы остаются на месте' if self.mode.currentData() == 'copy' else 'Оригиналы удаляются после проверки')
+                self.state.setText('Можно начать сбор файлов')
+            self.stateHint.setText('Исходные файлы останутся в своих папках' if self.mode.currentData() == 'copy' else 'Исходный файл удаляется после проверки копии')
+
+    def update_project_path(self):
+        path = self.project.text()
+        self.project_path.setToolTip(path)
+        self.project_path.setText(self.project_path.fontMetrics().elidedText(
+            path, Qt.TextElideMode.ElideMiddle, max(0, self.project_path.width())))
+
+    def fit_content(self):
+        self._resize_pending = False
+        self.setMinimumSize(0, 0)
+        self.setMaximumSize(16777215, 16777215)
+        self.centralWidget().setMinimumHeight(0)
+        for group in self.centralWidget().findChildren(QGroupBox):
+            group.setMinimumSize(0, 0)
+            group.layout().invalidate()
+            group.layout().activate()
+            group.updateGeometry()
+        body = self.findChild(QWidget, 'body')
+        body.setMinimumHeight(0)
+        body.layout().invalidate()
+        body.layout().activate()
+        body.updateGeometry()
+        self.centralWidget().layout().invalidate()
+        self.centralWidget().layout().activate()
+        self.layout().invalidate()
+        self.layout().activate()
+        menu_height = 0 if self.menuBar().isNativeMenuBar() else self.menuBar().sizeHint().height()
+        height = self.centralWidget().layout().minimumSize().height() + menu_height + self.command_toolbar.sizeHint().height()
+        if not self.historyToggle.isChecked():
+            self._compact_height = height
+        self.setFixedSize(560, height)
+        available = self.screen().availableGeometry()
+        frame = self.frameGeometry()
+        self.move(max(available.left(), min(frame.left(), available.right() - frame.width() + 1)),
+                  max(available.top(), min(frame.top(), available.bottom() - frame.height() + 1)))
 
     def show_history(self, expanded):
-        if expanded:
-            self._compact_height = self.height()
         self.historyToggle.setArrowType(Qt.ArrowType.DownArrow if expanded else Qt.ArrowType.RightArrow)
         self.historyPanel.setVisible(expanded)
-        self.centralWidget().layout().activate()
-        height = self._compact_height + 208 if expanded else self._compact_height
-        self.resize(self.width(), max(height, self.minimumSizeHint().height()))
+        self.fit_content()
 
     def pick_project(self):
         folder = QFileDialog.getExistingDirectory(self, "Папка проекта")
@@ -529,11 +704,12 @@ class Window(QMainWindow):
         if self.worker is not None:
             self.worker.stop_requested.set()
             self.toggle.setEnabled(False)
+            self.toggle_action.setEnabled(False)
             self.state.setText("Завершаем обработку…")
             self.stateHint.setText("Текущая операция будет завершена.")
             return
         if not self.project.text() or not self.active_sources():
-            QMessageBox.warning(self, "Не хватает папок", "Выберите проект и добавьте источник.")
+            QMessageBox.warning(self, "Не выбраны папки", "Выберите папку для сохранения и добавьте папку с исходными файлами.")
             return
         if not self.save_settings():
             return
@@ -557,16 +733,16 @@ class Window(QMainWindow):
         self.worker.finished.connect(self.session_finished)
         for widget in (self.choose_project, self.add_source, self.enable_all, self.disable_all):
             widget.setEnabled(False)
-        self.state.setText("Подготовка…")
+        self.state.setText("Проверяем папки…")
         self.stateHint.setText("Проверяем выбранные папки.")
-        self.toggle.setText("Остановить")
+        self.toggle.setText("Остановить сбор")
         self.worker.start()
         self.refresh_controls()
 
     def session_ready(self):
         if self.worker and not self.worker.stop_requested.is_set():
-            self.state.setText("● Сбор включён")
-            self.stateHint.setText('Копирование новых файлов.' if self.session.mode == 'copy' else 'Перемещение новых файлов.')
+            self.state.setText("Отслеживаем новые файлы")
+            self.stateHint.setText('Новые файлы копируются в выбранную папку.' if self.session.mode == 'copy' else 'Новые файлы перемещаются в выбранную папку.')
             self.style_session(True)
             self.update_tray(True)
 
@@ -579,7 +755,7 @@ class Window(QMainWindow):
 
     def session_failed(self, message):
         self.failure = True
-        QMessageBox.warning(self, "Сессия не запущена", message)
+        QMessageBox.warning(self, "Ошибка при сборе файлов", message)
 
     def add_operation(self, data):
         self.render_operation(data)
@@ -587,7 +763,7 @@ class Window(QMainWindow):
             return
         successful = sum(op.status in ('Скопировано', 'Перемещено') for op in self.session.operations)
         errors = sum(op.status == 'Ошибка' for op in self.session.operations)
-        self.historyHint.setText(f'Готово: {successful}' + (f' · Ошибок: {errors}' if errors else ''))
+        self.historyHint.setText(f'Обработано файлов: {successful}' + (f' · Ошибок: {errors}' if errors else ''))
         if data['status'] == 'Ошибка':
             self.historyToggle.setChecked(True)
             self.stateHint.setText(Path(data['source']).name + ': ' + data['detail'])
@@ -599,6 +775,7 @@ class Window(QMainWindow):
             self.tray.showMessage('SessionSort — ' + data['status'].lower(), Path(data['source']).name)
         self.history.scrollToBottom()
         self.undo_button.setEnabled(bool(self.session.last_success and not self.session.undo_done) and not self.undo_worker)
+        self.undo_action.setEnabled(self.undo_button.isEnabled())
 
     def render_operation(self, data):
         row = self.history.rowCount()
@@ -613,15 +790,15 @@ class Window(QMainWindow):
         worker = self.worker
         self.worker = None
         worker.deleteLater()
-        self.state.setText("Сбор завершён")
-        self.stateHint.setText("Оригиналы остались на месте.")
+        self.state.setText("Сбор файлов остановлен")
+        self.stateHint.setText("Обработка файлов завершена.")
         self.style_session(False)
         self.update_tray(False)
         self.populate_history_scopes()
         self.toggle.setText("Начать сбор")
         self.toggle.setEnabled(True)
         self.refresh_controls()
-        self.state.setText("Сбор завершён" if not self.failure else "Сессия не запущена")
+        self.state.setText("Сбор файлов остановлен" if not self.failure else "Ошибка при сборе файлов")
         if not self.failure:
             self.reveal()
             self.show_report()
@@ -655,7 +832,7 @@ class Window(QMainWindow):
         selected = self.history_scope.currentData()
         with QSignalBlocker(self.history_scope):
             self.history_scope.clear()
-            self.history_scope.addItem('Последние операции', None)
+            self.history_scope.addItem('Недавно обработанные файлы', None)
             for session in self.store.sessions():
                 if self.session and session['id'] == self.session.id:
                     continue
@@ -674,47 +851,15 @@ class Window(QMainWindow):
         self.session_report.setPlainText(session['report'] if session else '')
 
     def show_report(self):
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Сессия завершена")
-        dialog.resize(560, 440)
-        dialog.setStyleSheet(self.centralWidget().styleSheet())
-        layout = QVBoxLayout(dialog)
-        text = QPlainTextEdit()
-        text.setReadOnly(True)
-        report = self.session.report()
-        text.setPlainText(report)
-        layout.addWidget(text)
-        save = QPushButton("Сохранить отчёт")
-        save.setFixedHeight(32)
-        def save_report():
-            name, _ = QFileDialog.getSaveFileName(dialog, "Сохранить отчёт",
-                                                "SessionSort_report.md", "Markdown (*.md)")
-            if name:
-                try:
-                    with Path(name).open("x", encoding="utf-8") as output:
-                        output.write(report)
-                except OSError as exc:
-                    QMessageBox.warning(dialog, "Отчёт не сохранён",
-                                        str(exc) + "\nВыберите новое свободное имя.")
-        save.clicked.connect(save_report)
-        layout.addWidget(save)
-        open_project = QPushButton('Открыть папку проекта')
-        open_project.setFixedHeight(32)
-        open_project.clicked.connect(self.open_project)
-        layout.addWidget(open_project)
-        close = QPushButton("Закрыть")
-        close.setFixedHeight(32)
-        close.clicked.connect(dialog.accept)
-        layout.addWidget(close)
-        dialog.exec()
+        SessionReportDialog(self).exec()
 
     def closeEvent(self, event):
         if self.tray is not None and not self.quitting:
             self.hide()
             event.ignore()
         elif self.worker is not None or self.undo_worker is not None:
-            QMessageBox.information(self, "Сессия работает",
-                                    "Сначала выключите сессию и дождитесь окончания копирования.")
+            QMessageBox.information(self, "Идёт обработка файлов",
+                                    "Остановите сбор файлов и дождитесь завершения текущей операции.")
             event.ignore()
         else:
             self.hotkey.close()

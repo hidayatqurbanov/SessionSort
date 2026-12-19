@@ -40,7 +40,7 @@ class CompactTests(unittest.TestCase):
         self.app.processEvents()
         window = self.window
         height = window.height()
-        self.assertEqual(window.source_count.text(), 'Включено 12 из 15')
+        self.assertEqual(window.source_count.text(), 'Выбрано папок: 12 из 15')
         self.assertGreater(window.sources.verticalScrollBar().maximum(), 0)
         self.assertEqual(Path(source_path(window.sources.item(1))).name, 'Папка 2')
         QTest.mouseClick(window.disable_all, Qt.MouseButton.LeftButton)
@@ -55,7 +55,7 @@ class CompactTests(unittest.TestCase):
         second = Window(self.root / 'data', integrations=False)
         try:
             self.assertEqual(len(second.active_sources()), 15)
-            self.assertEqual(second.source_count.text(), 'Включено 15 из 15')
+            self.assertEqual(second.source_count.text(), 'Выбрано папок: 15 из 15')
         finally:
             second.close()
 
@@ -76,7 +76,7 @@ class CompactTests(unittest.TestCase):
         row = self.window.sources.itemWidget(item)
         QTest.mouseClick(row.checkbox, Qt.MouseButton.LeftButton)
         self.assertEqual(item.checkState(), Qt.CheckState.Unchecked)
-        self.assertEqual(self.window.source_count.text(), 'Включено 0 из 1')
+        self.assertEqual(self.window.source_count.text(), 'Выбрано папок: 0 из 1')
         self.assertFalse(json.loads(self.window.settings_file.read_text())['sources'][0]['enabled'])
 
     def test_russian_alphabet_and_duplicate_paths(self):
