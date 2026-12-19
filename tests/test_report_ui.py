@@ -34,9 +34,9 @@ class ReportDialogTests(TestCase):
         path = Path(self.temp.name) / 'report.md'
         with patch('sessionsort.report.QFileDialog.getSaveFileName', return_value=(str(path), '')):
             self.dialog.save_report()
-            self.assertEqual(path.read_text(), self.owner.session.report.return_value)
-            path.write_text('Не перезаписывать')
+            self.assertEqual(path.read_text(encoding='utf-8'), self.owner.session.report.return_value)
+            path.write_text('Не перезаписывать', encoding='utf-8')
             with patch('sessionsort.report.QMessageBox.warning') as warning:
                 self.dialog.save_report()
             warning.assert_called_once()
-            self.assertEqual(path.read_text(), 'Не перезаписывать')
+            self.assertEqual(path.read_text(encoding='utf-8'), 'Не перезаписывать')

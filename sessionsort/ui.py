@@ -247,6 +247,7 @@ class Window(QMainWindow):
         self.choose_project.clicked.connect(self.pick_project)
         self.choose_project.setFixedWidth(104)
         self.open_button.clicked.connect(self.open_project)
+        self.open_button.installEventFilter(self)
         self.open_button.setFlat(False)
         self.open_button.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.open_button.setMaximumWidth(16777215)
@@ -488,6 +489,8 @@ class Window(QMainWindow):
             return True
         if watched is self.sources.viewport() and event.type() == QEvent.Type.Resize:
             self.empty_sources.setGeometry(self.sources.viewport().rect())
+        if watched is self.open_button and event.type() == QEvent.Type.Resize:
+            self.update_project_name()
         if watched is self.project_path and event.type() == QEvent.Type.Resize:
             self.update_project_path()
         return super().eventFilter(watched, event)
@@ -550,8 +553,7 @@ class Window(QMainWindow):
         self.empty_sources.setGeometry(self.sources.viewport().rect())
         if has_project:
             path = Path(self.project.text())
-            self.open_button.setText(self.open_button.fontMetrics().elidedText(
-                path.name or str(path), Qt.TextElideMode.ElideMiddle, max(48, self.open_button.width() - 40)))
+            self.update_project_name()
             self.open_button.setToolTip(str(path))
             self.choose_project.setText("Изменить…")
             self.choose_project.setToolTip(str(path))
@@ -576,6 +578,13 @@ class Window(QMainWindow):
                 self.state.setText('Можно начать сбор файлов')
             self.stateHint.setText('Исходные файлы останутся в своих папках' if self.mode.currentData() == 'copy' else 'Исходный файл удаляется после проверки копии')
 
+    def update_project_name(self):
+        if self.project.text():
+            path = Path(self.project.text())
+            self.open_button.setText(self.open_button.fontMetrics().elidedText(
+                path.name or str(path), Qt.TextElideMode.ElideMiddle,
+                max(0, self.open_button.width() - 40)))
+
     def update_project_path(self):
         path = self.project.text()
         self.project_path.setToolTip(path)
@@ -591,6 +600,9 @@ class Window(QMainWindow):
             group.setMinimumSize(0, 0)
             group.layout().invalidate()
             group.layout().activate()
+            required = max(group.minimumSizeHint().height(),
+                           group.layout().totalHeightForWidth(group.width()))
+            group.setMinimumHeight(required)
             group.updateGeometry()
         body = self.findChild(QWidget, 'body')
         body.setMinimumHeight(0)
