@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
     QMessageBox, QTableWidget, QTableWidgetItem, QHeaderView,
     QDialog, QPlainTextEdit, QComboBox, QHBoxLayout, QSystemTrayIcon, QMenu,
     QListWidgetItem, QStyledItemDelegate,
-    QToolButton, QToolBar, QFrame, QGroupBox, QStyle, QCheckBox, QButtonGroup, QSizePolicy,
+    QToolButton, QToolBar, QFrame, QGroupBox, QStyle, QStyleOptionButton, QCheckBox, QButtonGroup, QSizePolicy,
 )
 from .engine import Session, CATEGORIES, validate_rules
 from .storage import HistoryStore
@@ -581,9 +581,14 @@ class Window(QMainWindow):
     def update_project_name(self):
         if self.project.text():
             path = Path(self.project.text())
+            option = QStyleOptionButton()
+            self.open_button.initStyleOption(option)
+            contents = self.open_button.style().subElementRect(
+                QStyle.SubElement.SE_PushButtonContents, option, self.open_button)
+            icon_width = self.open_button.iconSize().width() + 4
             self.open_button.setText(self.open_button.fontMetrics().elidedText(
                 path.name or str(path), Qt.TextElideMode.ElideMiddle,
-                max(0, self.open_button.width() - 40)))
+                max(0, contents.width() - icon_width)))
 
     def update_project_path(self):
         path = self.project.text()
