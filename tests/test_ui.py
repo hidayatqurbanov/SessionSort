@@ -189,8 +189,10 @@ class WindowTests(unittest.TestCase):
                 self.assertFalse(window.empty_sources.isVisible())
                 self.assertFalse(window.toggle.isEnabled())
                 window.project.setText(str(project))
+                app.processEvents()  # Обновление геометрии и подписи выполняется при Resize.
                 self.assertTrue(window.toggle.isEnabled())
                 self.assertIn("project", window.open_button.text())
+                self.assertEqual(window.open_button.toolTip(), str(project))
                 window.sources.setCurrentRow(0)
                 QTest.mouseClick(window.sources.itemWidget(window.sources.item(0)).remove, Qt.MouseButton.LeftButton)
                 self.assertEqual(window.sources.count(), 0)
