@@ -29,10 +29,11 @@ cov.xml_report(outfile=str(out / 'coverage.xml'))
 cov.html_report(directory=str(out / 'html'))
 cov.report()
 data = json.loads((out / 'coverage.json').read_text())
+files = {name.replace('\\', '/'): entry for name, entry in data['files'].items()}
 limits = {'total': 80, 'sessionsort/engine.py': 90, 'sessionsort/storage.py': 95}
 violations = []
 for name, minimum in limits.items():
-    summary = data['totals'] if name == 'total' else data['files'][name]['summary']
+    summary = data['totals'] if name == 'total' else files[name]['summary']
     if summary['percent_covered'] < minimum:
         violations.append(f'{name}: {summary["percent_covered"]:.2f}% < {minimum}%')
 try:
