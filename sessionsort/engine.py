@@ -7,6 +7,7 @@ from collections import Counter
 from dataclasses import dataclass, asdict
 from datetime import datetime
 from pathlib import Path
+from stat import S_ISDIR
 import os
 import time
 import hashlib
@@ -55,6 +56,14 @@ def sync_directory(path):
             os.fsync(descriptor)
         finally:
             os.close(descriptor)
+
+
+def directory_identity(path, expected=None):
+    info = path.lstat()
+    identity = (info.st_dev, info.st_ino)
+    if not S_ISDIR(info.st_mode) or (expected is not None and identity != tuple(expected)):
+        raise OSError(f'Папка была заменена или диск переподключён: {path}. Перезапустите сбор.')
+    return identity
 
 
 def windows_hidden(path):
@@ -125,6 +134,8 @@ class Session:
         self.lock = RLock()
         self.last_success = None
         self.undo_done = False
+        self.project_identity = None
+        self.source_identities = {}
 
     def start(self):
         if not self.project.is_dir() or not self.sources:
@@ -135,6 +146,8 @@ class Session:
             if (source == self.project or self.project.is_relative_to(source)
                     or source.is_relative_to(self.project)):
                 raise ValueError("Проект и источники не должны находиться друг внутри друга.")
+        self.project_identity = directory_identity(self.project)
+        self.source_identities = {source: directory_identity(source) for source in self.sources}
         # Снимок при старте исключает старые файлы независимо от их даты создания.
         self.known = {p: set(p.iterdir()) for p in self.sources}
         self.pending.clear()
@@ -147,16 +160,51 @@ class Session:
             self.store.save_session(self.id, self.summary())
 
     def emit(self, path, status, detail="", destination="", category="", size=0,
-             action=None, operation_id=None, related=''):
+             action=None, operation_id=None, related='', persist=True):
         op = Operation(datetime.now().strftime("%H:%M:%S"), str(path),
                        str(destination), category, status, detail, size,
                        action or self.mode, operation_id or uuid4().hex,
                        datetime.now().astimezone().isoformat(timespec='seconds'), related)
-        if self.store:
+        if self.store and persist:
             self.store.append(self.id, asdict(op))
         self.operations.append(op)
         if self.on_operation:
             self.on_operation(asdict(op))
+
+    def _emit_error(self, path, detail, **kwargs):
+        try:
+            self.emit(path, 'Ошибка', detail, **kwargs)
+        except OSError as history_error:
+            self.emit(path, 'Ошибка', detail + '. История недоступна: ' + str(history_error),
+                      persist=False, **kwargs)
+
+    def _check_locations(self, source):
+        if self.project_identity is None or source.parent not in self.source_identities:
+            raise OSError('Папки для сбора не подготовлены. Запустите сбор заново.')
+        directory_identity(self.project, self.project_identity)
+        directory_identity(source.parent, self.source_identities[source.parent])
+
+    def _discard_partial(self, destination, identity, folder_identity, expected):
+        try:
+            directory_identity(self.project, self.project_identity)
+            directory_identity(destination.parent, folder_identity)
+            if not same_file(destination, identity) or (expected is not None and signature(destination) != expected):
+                return False
+            destination.unlink()
+            return True
+        except OSError:
+            return False
+
+    @staticmethod
+    def _destination_valid(record):
+        destination = Path(record['destination'])
+        try:
+            directory_identity(destination.parent, record['destination_parent'])
+            return (not destination.is_symlink()
+                    and signature(destination) == tuple(record['signature'])
+                    and digest(destination) == record['digest'])
+        except OSError:
+            return False
 
     def tick(self, should_stop=lambda: False):
         with self.lock:
@@ -169,6 +217,7 @@ class Session:
             if should_stop():
                 return
             try:
+                directory_identity(source, self.source_identities[source])
                 current = set(source.iterdir())
             except OSError as exc:
                 if source not in self.unavailable:
@@ -220,8 +269,10 @@ class Session:
         completed = False
         identity = None
         destination_signature = None
+        folder_identity = None
         previous_success, previous_undo = self.last_success, self.undo_done
         try:
+            self._check_locations(source)
             folder = self.project / category
             folder.mkdir(exist_ok=True)
             # Категорию нельзя перенаправить наружу проекта через символьную ссылку.
@@ -229,6 +280,7 @@ class Session:
                 raise OSError("Папка категории должна находиться внутри проекта.")
             if source.is_symlink() or signature(source) != expected:
                 raise OSError("Исходный файл изменился перед копированием.")
+            folder_identity = directory_identity(folder)
             number = 0
             while True:
                 name = source.name if not number else f"{source.stem} ({number}){source.suffix}"
@@ -236,7 +288,11 @@ class Session:
                 try:
                     target = destination.open("xb")
                     created = True
-                    stat = os.fstat(target.fileno())
+                    try:
+                        stat = os.fstat(target.fileno())
+                    except OSError:
+                        target.close()
+                        raise
                     identity = (stat.st_dev, stat.st_ino)
                     break
                 except FileExistsError:
@@ -248,6 +304,8 @@ class Session:
                     copied_hash.update(block)
                 target.flush()
                 os.fsync(target.fileno())
+            self._check_locations(source)
+            directory_identity(folder, folder_identity)
             destination_signature = signature(destination)
             if signature(source) != expected or destination.stat().st_size != expected[0]:
                 raise OSError("Файл изменился во время копирования; копия отменена.")
@@ -267,11 +325,15 @@ class Session:
             if self.store:
                 self.store.prepare(operation_id, record)
             if self.mode == 'move':
+                self._check_locations(source)
+                directory_identity(folder, folder_identity)
                 if source.is_symlink() or digest(source) != fingerprint or signature(source) != expected:
                     raise OSError('Оригинал изменился; перемещение отменено.')
                 if (not same_file(destination, identity) or digest(destination) != fingerprint
                         or signature(destination) != destination_signature):
                     raise OSError('Копия в проекте изменилась; оригинал сохранён.')
+                self._check_locations(source)
+                directory_identity(folder, folder_identity)
                 source.unlink()
                 removed = True
             self.last_success = record
@@ -283,21 +345,19 @@ class Session:
             if self.store:
                 self.store.complete(operation_id)
         except OSError as exc:
+            detail = str(exc)
             if not removed and not completed:
                 self.last_success, self.undo_done = previous_success, previous_undo
-            if (created and not removed and not completed and same_file(destination, identity)
-                    and (destination_signature is None or signature(destination) == destination_signature)):
-                try:
-                    destination.unlink()
-                except OSError:
-                    self.emit(source, "Ошибка", f"{exc}. Удалите неполную копию: {destination}")
-                    return
-            detail = str(exc)
-            if removed or completed:
-                detail += f'. Файл сохранён в {destination}; запись истории не завершена.'
-            self.emit(source, 'Ошибка', detail, destination=destination or '')
-            if self.store and not removed and not completed:
-                self.store.complete(operation_id)
+                if created and not self._discard_partial(destination, identity, folder_identity, destination_signature):
+                    detail += f'. Проверьте файл назначения после подключения диска: {destination}. Автоматически он не удалён.'
+                if self.store:
+                    try:
+                        self.store.complete(operation_id)
+                    except OSError as history_error:
+                        detail += '. Запись о незавершённой операции сохранена: ' + str(history_error)
+            else:
+                detail += f'. Файл назначения сохранён в {destination}; запись истории не завершена.'
+            self._emit_error(source, detail, destination=destination or '')
 
     def undo_last(self, expected_id=None):
         with self.lock:
@@ -309,6 +369,7 @@ class Session:
             destination, source = Path(record['destination']), Path(record['source'])
             restored = False
             restored_identity = None
+            restored_signature = None
             try:
                 if (destination.is_symlink() or not destination.is_file()
                         or destination.parent.is_symlink()
@@ -328,16 +389,26 @@ class Session:
                     except FileExistsError:
                         raise OSError('Исходное имя уже занято. Существующий файл сохранён.')
                     restored = True
-                    stat = os.fstat(target.fileno())
+                    try:
+                        stat = os.fstat(target.fileno())
+                    except OSError:
+                        target.close()
+                        raise
                     restored_identity = (stat.st_dev, stat.st_ino)
                     with target, destination.open('rb') as original:
                         while block := original.read(1024 * 1024):
                             target.write(block)
                         target.flush()
                         os.fsync(target.fileno())
+                    restored_signature = signature(source)
                     if digest(source) != record['digest']:
                         raise OSError('Восстановленная копия не прошла проверку.')
                     sync_directory(source.parent)
+                if self.mode == 'move':
+                    directory_identity(source.parent, record['source_parent'])
+                    if not same_file(source, restored_identity) or digest(source) != record['digest']:
+                        raise OSError('Восстановленный файл изменился; файл проекта сохранён.')
+                directory_identity(destination.parent, record['destination_parent'])
                 if (list(signature(destination)) != record['signature']
                         or digest(destination) != record['digest']):
                     raise OSError('Файл проекта изменился во время отмены.')
@@ -351,12 +422,29 @@ class Session:
                 if self.store:
                     self.store.complete('undo-' + record['id'])
             except OSError as exc:
-                if restored and destination.exists() and same_file(source, restored_identity):
-                    source.unlink(missing_ok=True)
-                self.emit(source, 'Ошибка', f'Отмена: {exc}', destination=destination,
-                          action='undo', related=record['id'])
+                detail = f'Отмена: {exc}'
+                if restored:
+                    # Удалять восстановленный файл можно только при наличии
+                    # проверенной исходной копии в проекте.
+                    cleaned = False
+                    if self._destination_valid(record):
+                        try:
+                            directory_identity(source.parent, record['source_parent'])
+                            if (same_file(source, restored_identity)
+                                    and (restored_signature is None or signature(source) == restored_signature)):
+                                source.unlink()
+                                cleaned = True
+                        except OSError:
+                            pass
+                    if not cleaned:
+                        detail += f'. Восстановленный файл оставлен для проверки: {source}.'
                 if self.store and not self.undo_done:
-                    self.store.complete('undo-' + record['id'])
+                    try:
+                        self.store.complete('undo-' + record['id'])
+                    except OSError as history_error:
+                        detail += '. Незавершённая запись оставлена в истории: ' + str(history_error)
+                self._emit_error(source, detail, destination=destination,
+                                 action='undo', related=record['id'])
                 raise
 
     def summary(self):
