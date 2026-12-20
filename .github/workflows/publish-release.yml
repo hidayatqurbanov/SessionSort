@@ -53,6 +53,7 @@ jobs:
           test -s release-assets/SessionSort-Windows.zip
           test -s release-assets/SessionSort-tests-macOS.zip
           test -s release-assets/SessionSort-tests-Windows.zip
+          git archive --format=zip -o release-assets/SessionSort-documentation.zip HEAD docs README.md CHANGELOG.md assets
           (cd release-assets && sha256sum *.zip > SHA256SUMS.txt)
           cp docs/RELEASE_NOTES.md release-notes.md
           printf '\nПроверки и сборки: %s\nИсходный коммит: `%s`\n' "$BUILD_URL" "$RELEASE_SHA" >> release-notes.md
