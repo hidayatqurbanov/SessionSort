@@ -6,11 +6,11 @@
 
 Собирает материалы во время работы и раскладывает их по типам.
 
-<img src="assets/project-badges.svg" alt="1.0.0 · Python · PySide6 · Qt Designer" width="450">
+<img src="assets/project-badges.svg" alt="1.0.1 · Python · PySide6 · Qt Designer" width="450">
 
 <br><br>
 
-<img src="assets/sessionsort.png" alt="Главное окно SessionSort" width="960">
+<img src="assets/sessionsort.png" alt="Главное окно SessionSort" width="660">
 
 </div>
 
@@ -28,8 +28,14 @@
 | **Быстрое управление** | Глобальная клавиша, значок в строке меню macOS или трее Windows |
 | **Уведомления** | Отключаемые сообщения об успехе; ошибки доступны в журнале |
 
-**Версия: 1.0.0.** [Скачать приложение](https://github.com/hidayatqurbanov/SessionSort/releases/tag/v1.0.0) · [Результаты тестов](docs/TEST_RESULTS.md) · [План испытаний](docs/TESTING.md)
+**Версия: 1.0.1.** [Скачать приложение](https://github.com/hidayatqurbanov/SessionSort/releases/tag/v1.0.1) · [Результаты тестов](docs/TEST_RESULTS.md) · [План испытаний](docs/TESTING.md)
 
+
+## Документация
+
+[StRS — потребности](docs/SessionSort_StRS.md) · [SyRS — система](docs/SessionSort_SyRS.md) · [SRS — требования к программе](docs/SessionSort_SRS.md)
+
+[Полный комплект](docs/README.md): руководство пользователя, устройство программы, матрица требований, план испытаний и объяснение тестового покрытия. Комплект также доступен отдельным архивом в релизе.
 
 ## Как пользоваться
 
@@ -41,6 +47,8 @@
 **Control + Option + S** на Mac, **Ctrl + Alt + S** на Windows — сочетание по умолчанию. В настройках нажать на текущее сочетание и нажать новые клавиши вместе. Backspace или кнопка «Убрать» очищает всё сочетание, Esc отменяет запись. Затем нажать «Сохранить». На время настройки глобальная клавиша отключается; при отмене прежняя комбинация восстанавливается. Meta означает Command на Mac и клавишу Windows на Windows. Для букв используются физические позиции латинской клавиатуры. Недоступное сочетание не заменяет прежнюю настройку.
 
 В **Настройках** находятся уведомления, расширения категорий и маски игнорирования. Например, `*.bak`, `черновик*` или `.log` — каждое правило с новой строки. Режим и правила нельзя менять во время сбора.
+
+<img src="assets/settings.png" alt="Настройки SessionSort: стандартные текстовые вкладки" width="660">
 
 В компактном окне видны до шести строк источников, остальные доступны прокруткой. Раздел **История файлов** объединяет текущие операции и отчёты прежних сессий — отдельной кнопки истории нет.
 
@@ -81,7 +89,7 @@ py -3.14 -m venv .venv
 
 ## Отдельное приложение
 
-Готовые приложения находятся в [Releases](https://github.com/hidayatqurbanov/SessionSort/releases/tag/v1.0.0):
+Готовые приложения находятся в [Releases](https://github.com/hidayatqurbanov/SessionSort/releases/tag/v1.0.1):
 
 - **Mac с Apple Silicon:** `SessionSort-macOS.zip` → распаковать → открыть `SessionSort.app`.
 - **Windows:** `SessionSort-Windows.zip` → распаковать всю папку → запустить `SessionSort.exe`.
