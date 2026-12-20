@@ -198,3 +198,11 @@ class MacLayoutTests(unittest.TestCase):
         self.assertFalse(self.window.toggle.isEnabled())
         self.assertEqual(self.window.state.text(), 'Выберите папку для файлов')
         self.assertIn('отметьте хотя бы одну папку', self.window.source_help.text())
+
+    def test_collection_controls_are_grouped_left_and_undo_is_separate(self):
+        self.app.processEvents()
+        def x(widget):
+            return widget.mapTo(self.window, QPoint(0, 0)).x()
+        self.assertLess(x(self.window.toggle), x(self.window.preferences_button))
+        self.assertLess(x(self.window.preferences_button), x(self.window.undo_button))
+        self.assertEqual(x(self.window.state), x(self.window.toggle))

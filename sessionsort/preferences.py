@@ -1,21 +1,17 @@
 """Настройки с постоянной панелью разделов и компактными формами."""
 
-from PySide6.QtCore import Qt, QSize, QTimer
-from PySide6.QtGui import QAction, QActionGroup, QIcon, QPalette, QFont
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QPalette, QFont
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QFormLayout, QLineEdit,
     QCheckBox, QPlainTextEdit, QLabel, QDialogButtonBox, QMessageBox,
-    QWidget, QHBoxLayout, QPushButton, QToolBar, QStackedWidget, QStyle,
-    QSizePolicy, QFrame, QGroupBox)
+    QWidget, QHBoxLayout, QPushButton, QTabWidget,
+    QSizePolicy, QFrame, QGroupBox, QStyle, QStyleOptionTabWidgetFrame)
 from .engine import validate_rules
 from .shortcut import ShortcutRecorder
 
 
 class Preferences(QDialog):
-    PANES = (
-        ('Основные', 'slider.horizontal.3', QStyle.StandardPixmap.SP_FileDialogDetailedView),
-        ('Сортировка', 'folder', QStyle.StandardPixmap.SP_DirIcon),
-        ('Исключения', 'line.3.horizontal.decrease.circle', QStyle.StandardPixmap.SP_DialogCancelButton),
-    )
+    PANES = ('Основные', 'Сортировка', 'Исключения')
 
     def __init__(self, window):
         super().__init__(window)
@@ -28,27 +24,17 @@ class Preferences(QDialog):
         self.setFont(window.font())
         self.setMinimumWidth(560)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        self.toolbar = QToolBar('Разделы настроек', self)
-        self.toolbar.setMovable(False)
-        self.toolbar.setFloatable(False)
-        self.toolbar.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
-        self.toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-        self.toolbar.setIconSize(QSize(24, 24))
-        self.pane_group = QActionGroup(self)
-        self.pane_group.setExclusive(True)
-        self.pane_actions = []
-        for index, (title, symbol, fallback) in enumerate(self.PANES):
-            action = QAction(QIcon.fromTheme(symbol, self.style().standardIcon(fallback)), title, self)
-            action.setCheckable(True)
-            action.setToolTip(title)
-            self.pane_group.addAction(action)
-            self.toolbar.addAction(action)
-            action.toggled.connect(lambda checked, i=index: self.select_pane(i) if checked else None)
-            self.pane_actions.append(action)
-        layout.addWidget(self.toolbar)
-        self.stack = QStackedWidget()
+        layout.setContentsMargins(12, 12, 12, 0)
+        layout.setSpacing(12)
+        self.stack = QTabWidget()
+        self.stack.setObjectName('preferencesTabs')
+        self.stack.setAccessibleName('Разделы настроек')
+        self.stack.setDocumentMode(False)
+        self.stack.setMovable(False)
+        self.stack.setUsesScrollButtons(False)
+        self.navigation = self.stack.tabBar()
+        self.navigation.setAccessibleName('Разделы настроек')
+        self.navigation.setExpanding(True)
         layout.addWidget(self.stack)
         self._build_general()
         self._build_rules()
@@ -68,7 +54,8 @@ class Preferences(QDialog):
         self.buttons.rejected.connect(self.reject)
         footer_layout.addWidget(self.buttons)
         layout.addWidget(footer)
-        # Панель навигации не должна меняться между разделами.
+        self.stack.currentChanged.connect(self.select_pane)
+        # Разделы остаются доступны при переключении и повторном открытии.
         last = getattr(window, '_preferences_pane', 0)
         self.select_pane(last if isinstance(last, int) and 0 <= last < len(self.PANES) else 0)
 
@@ -77,7 +64,7 @@ class Preferences(QDialog):
         layout = QVBoxLayout(page)
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(10)
-        self.stack.addWidget(page)
+        self.stack.addTab(page, self.PANES[self.stack.count()])
         return page, layout
 
     def _section(self, parent_layout, name, title):
@@ -199,8 +186,7 @@ class Preferences(QDialog):
 
     def select_pane(self, index):
         self.stack.setCurrentIndex(index)
-        self.pane_actions[index].setChecked(True)
-        self.setWindowTitle(self.PANES[index][0])
+        self.setWindowTitle(self.PANES[index])
         self.owner._preferences_pane = index
         self._fit_pane()
 
@@ -216,7 +202,12 @@ class Preferences(QDialog):
             group.updateGeometry()
         page.layout().invalidate()
         page.layout().activate()
-        self.stack.setFixedHeight(page.sizeHint().height())
+        option = QStyleOptionTabWidgetFrame()
+        self.stack.initStyleOption(option)
+        contents = self.stack.style().subElementRect(
+            QStyle.SubElement.SE_TabWidgetTabContents, option, self.stack)
+        frame_height = self.stack.height() - contents.height()
+        self.stack.setFixedHeight(page.sizeHint().height() + frame_height)
         self.layout().invalidate()
         self.layout().activate()
         self.setFixedSize(560, self.layout().sizeHint().height())

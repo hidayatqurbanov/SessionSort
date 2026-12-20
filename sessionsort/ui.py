@@ -539,7 +539,7 @@ class Window(QMainWindow):
             row = self.sources.itemWidget(item)
             if row:
                 row.sync(item)
-        focus_order = [self.undo_button, self.preferences_button, self.toggle,
+        focus_order = [self.toggle, self.preferences_button, self.undo_button,
                        self.open_button, self.choose_project, self.mode, self.add_source]
         for index in range(self.sources.count()):
             row = self.sources.itemWidget(self.sources.item(index))

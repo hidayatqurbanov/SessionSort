@@ -28,15 +28,16 @@ class PreferencesLayoutTests(TestCase):
 
     def test_panes_have_exclusive_selection_title_and_content_height(self):
         heights = []
-        for index, (title, *_rest) in enumerate(self.dialog.PANES):
-            self.dialog.pane_actions[index].trigger()
+        for index, title in enumerate(self.dialog.PANES):
+            self.dialog.navigation.setCurrentIndex(index)
             self.app.processEvents()
             self.assertEqual(self.dialog.windowTitle(), title)
             self.assertEqual(self.dialog.stack.currentIndex(), index)
-            self.assertEqual([a.isChecked() for a in self.dialog.pane_actions], [i == index for i in range(3)])
-            self.assertFalse(self.dialog.toolbar.isMovable())
-            self.assertFalse(self.dialog.toolbar.isFloatable())
-            self.assertEqual(self.dialog.stack.height(), self.dialog.stack.currentWidget().sizeHint().height())
+            self.assertEqual(self.dialog.navigation.currentIndex(), index)
+            self.assertFalse(self.dialog.navigation.isMovable())
+            self.assertEqual(self.dialog.stack.count(), 3)
+            self.assertTrue(all(self.dialog.stack.tabIcon(i).isNull() for i in range(3)))
+            self.assertGreater(self.dialog.stack.height(), self.dialog.stack.currentWidget().sizeHint().height())
             heights.append(self.dialog.height())
         self.assertGreater(len(set(heights)), 1)
 
@@ -65,15 +66,21 @@ class PreferencesLayoutTests(TestCase):
         self.assertFalse(self.owner.preferences_button.isHidden())
         self.assertTrue(self.owner.preferences_action.isEnabled())
 
-    def test_accessibility_checking_action_changes_actual_pane(self):
-        self.dialog.pane_actions[2].setChecked(True)
+    def test_native_tab_click_and_keyboard_change_actual_pane(self):
+        from PySide6.QtTest import QTest
+        navigation = self.dialog.navigation
+        QTest.mouseClick(navigation, Qt.MouseButton.LeftButton, pos=navigation.tabRect(2).center())
         self.assertEqual(self.dialog.stack.currentIndex(), 2)
         self.assertEqual(self.dialog.windowTitle(), 'Исключения')
+        navigation.setFocus()
+        QTest.keyClick(navigation, Qt.Key.Key_Left)
+        self.assertEqual(self.dialog.stack.currentIndex(), 1)
+        self.assertEqual(self.dialog.windowTitle(), 'Сортировка')
 
     def test_growing_pane_stays_inside_available_screen(self):
         available = self.dialog.screen().availableGeometry()
         self.dialog.move(available.left(), available.bottom() - self.dialog.frameGeometry().height() + 1)
-        self.dialog.pane_actions[1].trigger()
+        self.dialog.navigation.setCurrentIndex(1)
         self.app.processEvents()
         self.assertTrue(available.contains(self.dialog.frameGeometry()))
 
