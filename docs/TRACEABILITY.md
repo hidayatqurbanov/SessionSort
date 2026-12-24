@@ -9,6 +9,7 @@
 | ST-06–ST-07 / SYS-02–SYS-04 | FR-13–FR-17 | `Session.start`, `Session.tick` | `test_existing_files_are_not_processed`, `test_off_session_does_not_process`, `test_subfolders_not_traversed`, `test_waits_for_stability` |
 | ST-08–ST-10 / SYS-07–SYS-10 | FR-18–FR-21, FR-31–FR-32 | `Session.copy_file` | `test_copy_preserves_original_and_bytes`, `test_move_and_undo_without_collecting_restored_file_again`, `test_collision_during_move_preserves_both_files` |
 | ST-11–ST-13 / SYS-12 | FR-22–FR-30 | `engine.py`, `Preferences` | `test_classification`, `test_custom_rules_and_masks`, `test_system_files_are_ignored` |
+| ST-14 / SYS-07 | FR-31–FR-32 | Эксклюзивное создание `xb` и числовой суффикс | `test_collision_during_move_preserves_both_files`; нет перезаписи существующих байтов |
 | ST-15 / SYS-13 | FR-33, FR-43–FR-47 | `HistoryStore`, `ui.py`, `report.py` | `test_history_survives_reopen_with_paths_and_mode`, `test_settings_restore_disabled_sources_and_custom_options`, `test_export_preserves_existing_file` |
 | ST-16 / SYS-14–SYS-15 | FR-34–FR-39, FR-54 | `Session.undo_last` | Изменение назначения, конфликт источника, ошибки восстановления и отключение назначения проверяются в `test_features.py`, `test_failures.py` |
 | ST-17–ST-18 / SYS-16 | FR-40–FR-41 | `Preferences`, `render_operation` | Сохранение выбора — автоматические тесты; доставка системного уведомления — ручная проверка |

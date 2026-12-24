@@ -343,7 +343,6 @@ class Window(QMainWindow):
         self.historyToggle.toggled.connect(self.show_history)
         self.toggle.setDefault(True)
         self.toggle.setFixedWidth(144)
-        self._compact_height = self.height()
         directory = Path(data_directory) if data_directory else Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))
         self.settings_file = directory / "settings.json"
         self.store = HistoryStore(directory / 'history.sqlite3')
@@ -619,8 +618,6 @@ class Window(QMainWindow):
         self.layout().activate()
         menu_height = 0 if self.menuBar().isNativeMenuBar() else self.menuBar().sizeHint().height()
         height = self.centralWidget().layout().minimumSize().height() + menu_height + self.command_toolbar.sizeHint().height()
-        if not self.historyToggle.isChecked():
-            self._compact_height = height
         self.setFixedSize(560, height)
         available = self.screen().availableGeometry()
         frame = self.frameGeometry()

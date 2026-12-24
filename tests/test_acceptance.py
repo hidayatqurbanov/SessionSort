@@ -550,5 +550,26 @@ class AcceptanceTests(unittest.TestCase):
         recorder.capture(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier))
         self.assertFalse(recorder.recording)
         self.assertEqual(recorder.value(), 'Ctrl+Alt+S')
+class PerformanceToolTests(unittest.TestCase):
+
+    def test_report_and_stdout_use_utf8_with_legacy_console(self):
+        """Русский протокол пишется при cp1252; сокращённый замер не считается полным."""
+        import os
+        import subprocess
+        import sys
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / 'результат.json'
+            environment = dict(os.environ, PYTHONIOENCODING='cp1252', QT_QPA_PLATFORM='offscreen')
+            completed = subprocess.run([sys.executable, 'tools/performance.py', '--idle-seconds', '0', '--output', str(output)],
+                                       cwd=Path(__file__).resolve().parents[1], env=environment,
+                                       capture_output=True, timeout=60)
+            self.assertEqual(completed.returncode, 1, completed.stderr.decode('utf-8', errors='replace'))
+            data = json.loads(output.read_text(encoding='utf-8'))
+            console = json.loads(completed.stdout.decode('utf-8'))
+            self.assertEqual(data, console)
+            self.assertFalse(data['measurements']['QR-06']['full_duration'])
+            self.assertIn('QR-06', data['failures'])
+            self.assertIn('Исходники', data['scope'])
+
 if __name__ == '__main__':
     unittest.main()

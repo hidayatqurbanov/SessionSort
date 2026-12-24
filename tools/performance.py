@@ -10,6 +10,10 @@ import sys
 from tempfile import TemporaryDirectory
 import time
 from unittest.mock import patch
+for stream in (sys.stdout, sys.stderr):
+    if hasattr(stream, 'reconfigure'):
+        stream.reconfigure(encoding='utf-8', errors='backslashreplace')
+
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
@@ -41,6 +45,7 @@ def peak_memory_bytes():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--idle-seconds', type=float, default=300)
+    parser.add_argument('--output', type=Path, default=root / 'build/test-results/performance.json')
     args = parser.parse_args()
     if args.idle_seconds < 0:
         parser.error('Время ожидания не может быть отрицательным')
@@ -145,10 +150,10 @@ def main():
                 w.worker.wait(10000)
                 app.processEvents()
             w.close()
-    out = root / 'build/test-results'
-    out.mkdir(parents=True, exist_ok=True)
+    out = args.output
+    out.parent.mkdir(parents=True, exist_ok=True)
     result = {'tested_at': datetime.now().astimezone().isoformat(), 'platform': platform.platform(), 'python': platform.python_version(), 'qt_platform': os.environ['QT_QPA_PLATFORM'], 'measurements': measurements, 'failures': failures, 'scope': 'Исходники, изолированные временные папки, без системного трея; не измерение готовой сборки и не полного диапазона ОС.'}
-    (out / 'performance.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
+    out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return bool(failures)
 if __name__ == '__main__':
