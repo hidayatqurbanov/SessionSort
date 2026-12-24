@@ -1,6 +1,6 @@
 # Решения по интерфейсу
 
-Для редакции 1.1.1 использованы официальные Apple Human Interface Guidelines:
+Для редакции 1.1.2 использованы официальные Apple Human Interface Guidelines:
 
 | Источник | Решение в SessionSort |
 | --- | --- |

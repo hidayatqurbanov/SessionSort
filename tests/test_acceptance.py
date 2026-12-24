@@ -570,6 +570,10 @@ class PerformanceToolTests(unittest.TestCase):
             self.assertFalse(data['measurements']['QR-06']['full_duration'])
             self.assertIn('QR-06', data['failures'])
             self.assertIn('Исходники', data['scope'])
+            self.assertEqual(len(data['diagnostics']['complete_switch_seconds']), 20)
+            self.assertEqual(len(data['diagnostics']['stability_deadline_to_start_seconds']), 20)
+            self.assertEqual(len(data['measurements']['QR-03']['samples_seconds']), 1)
+            self.assertIn(data['measurements']['QR-03']['samples_seconds'][0], data['diagnostics']['stability_deadline_to_start_seconds'])
 
 if __name__ == '__main__':
     unittest.main()

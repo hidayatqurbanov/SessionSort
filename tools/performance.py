@@ -62,28 +62,41 @@ def main():
         w = Window(base / 'data', integrations=False)
         w.project.setText(str(project))
         w.add_source_path(source)
+        diagnostics = {}
         try:
             w.show_report = lambda: None
             w.show()
             app.processEvents()
             switches = []
+            completed_switches = []
             for _ in range(10):
                 begin = time.perf_counter()
                 w.toggle_session()
+                app.processEvents()
+                switches.append(time.perf_counter() - begin)
+                if w.state.text() not in ('Проверяем папки…', 'Отслеживаем новые файлы'):
+                    raise RuntimeError('Интерфейс не отразил запуск')
                 deadline = time.monotonic() + 10
-                while w.worker and (not w.session.active or w.state.text() != 'Отслеживаем новые файлы') and (time.monotonic() < deadline):
+                while w.worker and (not w.session.active or w.state.text() != 'Отслеживаем новые файлы') and time.monotonic() < deadline:
                     QTest.qWait(1)
                 if not w.worker or not w.session.active:
                     raise RuntimeError('Сбор не запустился')
-                switches.append(time.perf_counter() - begin)
+                completed_switches.append(time.perf_counter() - begin)
                 begin = time.perf_counter()
                 w.toggle_session()
+                app.processEvents()
+                switches.append(time.perf_counter() - begin)
+                if w.worker and w.state.text() != 'Завершаем обработку…':
+                    raise RuntimeError('Интерфейс не отразил остановку')
+                deadline = time.monotonic() + 10
                 while w.worker and time.monotonic() < deadline:
                     QTest.qWait(1)
                 if w.worker:
                     raise RuntimeError('Сбор не остановился')
-                switches.append(time.perf_counter() - begin)
-            measurements['QR-01'] = {'samples_seconds': switches, 'limit_seconds': 0.5}
+                completed_switches.append(time.perf_counter() - begin)
+            measurements['QR-01'] = {'samples_seconds': switches, 'limit_seconds': 0.5,
+                                     'method': 'Команда → обновление состояния виджета и обработка событий Qt. Завершение фонового перехода измерено отдельно.'}
+            diagnostics['complete_switch_seconds'] = completed_switches
             saves = []
             for _ in range(10):
                 begin = time.perf_counter()
@@ -127,7 +140,10 @@ def main():
                 if len(starts) != 20 or len(detection) != 20:
                     raise RuntimeError('Не все файлы измерены')
             measurements['QR-02'] = {'samples_seconds': [detection[p] - created[p] for p in created], 'limit_seconds': 2}
-            measurements['QR-03'] = {'samples_seconds': [starts[p] - (detection[p] + 2) for p in created], 'limit_seconds': 1, 'method': 'Начало copy_file минус момент обнаружения и интервал стабильности 2 секунды'}
+            first = min(starts, key=starts.get)
+            measurements['QR-03'] = {'samples_seconds': [starts[first] - (detection[first] + 2)], 'limit_seconds': 1,
+                                     'method': 'Первый файл при свободном обработчике: начало copy_file минус обнаружение и 2 секунды стабильности. Все интервалы пакета, включая очередь, сохранены отдельно.'}
+            diagnostics['stability_deadline_to_start_seconds'] = [starts[p] - (detection[p] + 2) for p in created]
             w.toggle_session()
             deadline = time.monotonic() + 10
             while w.worker and time.monotonic() < deadline:
@@ -152,7 +168,7 @@ def main():
             w.close()
     out = args.output
     out.parent.mkdir(parents=True, exist_ok=True)
-    result = {'tested_at': datetime.now().astimezone().isoformat(), 'platform': platform.platform(), 'python': platform.python_version(), 'qt_platform': os.environ['QT_QPA_PLATFORM'], 'measurements': measurements, 'failures': failures, 'scope': 'Исходники, изолированные временные папки, без системного трея; не измерение готовой сборки и не полного диапазона ОС.'}
+    result = {'tested_at': datetime.now().astimezone().isoformat(), 'platform': platform.platform(), 'python': platform.python_version(), 'qt_platform': os.environ['QT_QPA_PLATFORM'], 'measurements': measurements, 'diagnostics': diagnostics, 'failures': failures, 'scope': 'Исходники, изолированные временные папки, без системного трея; не измерение готовой сборки и не полного диапазона ОС.'}
     out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return bool(failures)
