@@ -381,6 +381,10 @@ class Session:
                     if (source.parent.is_symlink() or not source.parent.is_dir()
                             or list(signature(source.parent)[2:]) != record['source_parent']):
                         raise OSError('Исходная папка недоступна.')
+                if self.mode == 'copy':
+                    directory_identity(source.parent, record['source_parent'])
+                    if source.is_symlink() or not source.is_file() or digest(source) != record['digest']:
+                        raise OSError('Оригинал отсутствует или изменён. Копия проекта сохранена.')
                 if self.store:
                     self.store.prepare('undo-' + record['id'], dict(record, undo=True))
                 if self.mode == 'move':

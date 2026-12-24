@@ -192,6 +192,29 @@ class FeatureTests(unittest.TestCase):
             session.undo_last(expected_id)
         self.assertTrue((self.project / 'Documents/next.txt').exists())
 
+    def test_copy_undo_preserves_only_copy_when_original_is_missing_or_changed(self):
+        for change in ('missing', 'changed', 'replaced_parent'):
+            with self.subTest(change=change):
+                session = self.begin()
+                source = self.collect(change + '.txt', b'original bytes')
+                destination = Path(session.last_success['destination'])
+                if change == 'missing':
+                    source.unlink()
+                elif change == 'changed':
+                    source.write_bytes(b'new user content')
+                else:
+                    self.source.rename(self.root / 'old-source')
+                    self.source.mkdir()
+                    source.write_bytes(b'original bytes')
+                with self.assertRaises(OSError):
+                    session.undo_last()
+                self.assertEqual(destination.read_bytes(), b'original bytes')
+                self.assertFalse(session.undo_done)
+                self.assertEqual(session.operations[-1].status, 'Ошибка')
+                if change == 'changed':
+                    self.assertEqual(source.read_bytes(), b'new user content')
+                session.stop()
+
     def test_hotkey_validation(self):
         self.assertEqual(parse_hotkey('Ctrl+Alt+S'), (['CTRL', 'ALT'], 'S'))
         for value in ('S', 'Shift+S', 'Ctrl+Ctrl+S', 'Ctrl+Ы', 'Ctrl+Alt+F12'):

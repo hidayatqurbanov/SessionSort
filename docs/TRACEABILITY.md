@@ -1,6 +1,6 @@
 # Связь требований, реализации и испытаний
 
-Редакция для 1.1.0. «Проверяется автоматически» означает наличие исполняемого теста; фактический результат конкретного прогона находится в `results.json` и `tests.txt` архива релиза. Матрица не присваивает неподтверждённым ручным требованиям статус «выполнено».
+Редакция для 1.1.1. «Проверяется автоматически» означает наличие исполняемого теста; фактический результат конкретного прогона находится в `results.json` и `tests.txt` архива релиза. Матрица не присваивает неподтверждённым ручным требованиям статус «выполнено».
 
 | Потребность / система | SRS | Реализация | Доказательства / статус |
 | --- | --- | --- | --- |
@@ -11,7 +11,7 @@
 | ST-11–ST-13 / SYS-12 | FR-22–FR-30 | `engine.py`, `Preferences` | `test_classification`, `test_custom_rules_and_masks`, `test_system_files_are_ignored` |
 | ST-14 / SYS-07 | FR-31–FR-32 | Эксклюзивное создание `xb` и числовой суффикс | `test_collision_during_move_preserves_both_files`; нет перезаписи существующих байтов |
 | ST-15 / SYS-13 | FR-33, FR-43–FR-47 | `HistoryStore`, `ui.py`, `report.py` | `test_history_survives_reopen_with_paths_and_mode`, `test_settings_restore_disabled_sources_and_custom_options`, `test_export_preserves_existing_file` |
-| ST-16 / SYS-14–SYS-15 | FR-34–FR-39, FR-54 | `Session.undo_last` | Изменение назначения, конфликт источника, ошибки восстановления и отключение назначения проверяются в `test_features.py`, `test_failures.py` |
+| ST-16 / SYS-14–SYS-15 | FR-34–FR-39, FR-54–FR-55 | `Session.undo_last` | Изменение назначения, конфликт источника, ошибки восстановления и отключение назначения проверяются в `test_features.py`, `test_failures.py` |
 | ST-17–ST-18 / SYS-16 | FR-40–FR-41 | `Preferences`, `render_operation` | Сохранение выбора — автоматические тесты; доставка системного уведомления — ручная проверка |
 | ST-23 / SYS-17 | FR-50, QR-10 | `Session._tick` | `test_temporarily_unavailable_source_recovers_and_other_source_continues` |
 | ST-29 / SYS-10–SYS-11 | FR-48, FR-51, QR-07–QR-08 | Проверка идентификаторов папок и файлов | Набор отказных испытаний в `test_failures.py`; физический USB — не подтверждён |
