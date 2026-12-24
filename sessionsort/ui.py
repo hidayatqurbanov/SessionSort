@@ -4,18 +4,17 @@ from pathlib import Path
 from threading import Event
 import json
 import sys
-from dataclasses import asdict
 
 from PySide6.QtCore import QThread, Signal, QStandardPaths, QUrl, QFile, QIODevice, Qt, QSize, QEvent, QTimer, QLockFile, QSignalBlocker, QCollator, QLocale
 from PySide6.QtGui import QDesktopServices, QColor, QFontDatabase, QIcon, QPixmap, QPainter, QPalette, QFont, QAction, QKeySequence
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWidgets import (
-    QApplication, QMainWindow, QWidget, QVBoxLayout,
+    QApplication, QMainWindow, QWidget,
     QLabel, QPushButton, QLineEdit, QListWidget, QFileDialog,
     QMessageBox, QTableWidget, QTableWidgetItem, QHeaderView,
-    QDialog, QPlainTextEdit, QComboBox, QHBoxLayout, QSystemTrayIcon, QMenu,
+    QPlainTextEdit, QComboBox, QHBoxLayout, QSystemTrayIcon, QMenu,
     QListWidgetItem, QStyledItemDelegate,
-    QToolButton, QToolBar, QFrame, QGroupBox, QStyle, QStyleOptionButton, QCheckBox, QButtonGroup, QSizePolicy,
+    QToolButton, QToolBar, QFrame, QGroupBox, QStyle, QStyleOptionButton, QCheckBox, QSizePolicy,
 )
 from .engine import Session, CATEGORIES, validate_rules
 from .storage import HistoryStore

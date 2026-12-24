@@ -34,7 +34,7 @@ cov.html_report(directory=str(out / 'html'))
 cov.report()
 data = json.loads((out / 'coverage.json').read_text())
 files = {name.replace('\\', '/'): entry for name, entry in data['files'].items()}
-limits = {'total': 80, 'sessionsort/engine.py': 90, 'sessionsort/storage.py': 95}
+limits = {'total': 90, 'sessionsort/engine.py': 90, 'sessionsort/storage.py': 95}
 violations = []
 for name, minimum in limits.items():
     summary = data['totals'] if name == 'total' else files[name]['summary']
@@ -50,7 +50,7 @@ summary = dict(tested_at=datetime.now().astimezone().isoformat(), platform=platf
                tests=result.testsRun, failures=len(result.failures), errors=len(result.errors),
                skipped=len(result.skipped), unexpected_successes=len(result.unexpectedSuccesses),
                expected_failures=len(result.expectedFailures), elapsed_seconds=time.monotonic()-started,
-               coverage_limits=limits, coverage_violations=violations)
+               coverage_limits=limits, coverage_violations=violations, coverage_totals=data['totals'])
 (out / 'results.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
 print((out / 'tests.txt').read_text(encoding='utf-8'))
 print(json.dumps(summary, ensure_ascii=False, indent=2))

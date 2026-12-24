@@ -1,6 +1,8 @@
 [run]
 branch = True
-source = sessionsort
+source =
+    sessionsort
+    main
 relative_files = True
 
 [report]

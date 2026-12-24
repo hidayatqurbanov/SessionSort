@@ -40,6 +40,14 @@ else:
 options += ['--icon', str(icon)]
 PyInstaller.__main__.run(options)
 if sys.platform == 'darwin':
+    import plistlib
+    plist = root / 'dist/SessionSort.app/Contents/Info.plist'
+    metadata = plistlib.loads(plist.read_bytes())
+    metadata.update(CFBundleShortVersionString=(root / 'VERSION').read_text().strip(),
+                    CFBundleVersion=(root / 'VERSION').read_text().strip())
+    plist.write_bytes(plistlib.dumps(metadata))
+    subprocess.run(['codesign', '--force', '--deep', '--sign', '-', str(root / 'dist/SessionSort.app')], check=True)
+if sys.platform == 'darwin':
     subprocess.run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent',
                     str(root / 'dist/SessionSort.app'), str(root / 'dist/SessionSort-macOS.zip')], check=True)
 else:
