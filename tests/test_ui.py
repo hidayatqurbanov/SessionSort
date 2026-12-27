@@ -42,6 +42,44 @@ class WindowTests(unittest.TestCase):
                 return
         self.fail('Операция не завершилась вовремя')
 
+    def test_created_file_renamed_while_waiting_does_not_show_error(self):
+        app = QApplication.instance() or QApplication([])
+        QStandardPaths.setTestModeEnabled(True)
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            source, project = root / 'source', root / 'project'
+            source.mkdir()
+            project.mkdir()
+            window = Window(root / 'data', integrations=False)
+            window.project.setText(str(project))
+            window.add_source_path(source)
+            window.show_report = lambda: None
+            window.show()
+            try:
+                window.toggle_session()
+                self.wait_for(lambda: window.session.active)
+                original = source / 'Текстовый документ.txt'
+                original.write_bytes(b'new document')
+                self.wait_for(lambda: original in window.session.pending)
+                renamed = original.rename(source / '123.txt')
+                self.wait_for(lambda: bool(window.session.last_success))
+                self.wait_for(lambda: window.history.rowCount() == 1)
+                self.assertEqual((project / 'Documents/123.txt').read_bytes(), b'new document')
+                self.assertEqual(renamed.read_bytes(), b'new document')
+                self.assertEqual(window.history.item(0, 3).text(), 'Скопировано')
+                self.assertFalse(window.historyToggle.isChecked())
+                self.assertNotIn('Не удается найти', window.stateHint.text())
+                self.assertEqual([op.status for op in window.session.operations], ['Скопировано'])
+                window.toggle_session()
+                self.wait_for(lambda: window.worker is None)
+                self.assertIn('Ошибок: 0', window.session.report())
+            finally:
+                if window.worker:
+                    window.worker.stop_requested.set()
+                    window.worker.wait(10000)
+                    app.processEvents()
+                window.close()
+
     def test_move_and_undo_through_window(self):
         app = QApplication.instance() or QApplication([])
         QStandardPaths.setTestModeEnabled(True)

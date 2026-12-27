@@ -206,6 +206,28 @@ class Session:
         except OSError:
             return False
 
+    def _renamed_before_transfer(self, path, expected, discovered):
+        """Исчезнувший путь мог сменить имя до начала файловой операции."""
+        if not expected[3]:
+            return False  # Без идентификатора файла совпадение не подтверждено.
+        try:
+            directory_identity(path.parent, self.source_identities[path.parent])
+            for candidate in path.parent.iterdir():
+                # Уже известная жёсткая ссылка не является новым именем файла.
+                if candidate == path or (candidate in self.known[path.parent]
+                                         and candidate not in discovered):
+                    continue
+                if candidate.is_symlink() or not candidate.is_file():
+                    continue
+                try:
+                    if signature(candidate)[2:] == expected[2:]:
+                        return True
+                except FileNotFoundError:
+                    continue  # Возможно ещё одно переименование во время опроса.
+        except OSError:
+            return False
+        return False
+
     def tick(self, should_stop=lambda: False):
         with self.lock:
             self._tick(should_stop)
@@ -213,6 +235,7 @@ class Session:
     def _tick(self, should_stop):
         if not self.active:
             return
+        discovered = set()
         for source in self.sources:
             if should_stop():
                 return
@@ -225,7 +248,9 @@ class Session:
                     self.unavailable.add(source)
                 continue
             self.unavailable.discard(source)
-            for path in sorted(current - self.known[source]):
+            added = current - self.known[source]
+            discovered.update(added)
+            for path in sorted(added):
                 self.known[source].add(path)
                 if path.is_symlink() or not path.is_file():
                     continue
@@ -238,6 +263,8 @@ class Session:
                     continue
                 try:
                     self.pending[path] = (signature(path), self.clock())
+                except FileNotFoundError:
+                    continue  # Путь исчез до постановки в очередь; опрос найдёт новое имя.
                 except OSError as exc:
                     self.emit(path, "Ошибка", str(exc))
             self.known[source].intersection_update(current)
@@ -255,6 +282,10 @@ class Session:
                     with self.lock:
                         if not should_stop():
                             self.copy_file(path, actual)
+            except FileNotFoundError as exc:
+                self.pending.pop(path, None)
+                if not self._renamed_before_transfer(path, last_signature, discovered):
+                    self.emit(path, "Ошибка", str(exc))
             except OSError as exc:
                 self.pending.pop(path, None)
                 self.emit(path, "Ошибка", str(exc))

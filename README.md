@@ -6,7 +6,7 @@
 
 Собирает материалы во время работы и раскладывает их по типам.
 
-<img src="assets/project-badges.svg" alt="1.1.2 · Python · PySide6 · Qt Designer" width="450">
+<img src="assets/project-badges.svg" alt="1.1.3 · Python · PySide6 · Qt Designer" width="450">
 
 <br><br>
 
@@ -28,7 +28,7 @@
 | **Быстрое управление** | Глобальная клавиша, значок в строке меню macOS или трее Windows |
 | **Уведомления** | Отключаемые сообщения об успехе; ошибки доступны в журнале |
 
-**Версия: 1.1.2.** [Скачать приложение](https://github.com/hidayatqurbanov/SessionSort/releases/tag/v1.1.2) · [Результаты тестов](docs/TEST_RESULTS.md) · [План испытаний](docs/TESTING.md)
+**Версия: 1.1.3.** [Скачать приложение](https://github.com/hidayatqurbanov/SessionSort/releases/tag/v1.1.3) · [Результаты тестов](docs/TEST_RESULTS.md) · [План испытаний](docs/TESTING.md)
 
 
 ## Документация
@@ -89,7 +89,7 @@ py -3.14 -m venv .venv
 
 ## Отдельное приложение
 
-Готовые приложения находятся в [Releases](https://github.com/hidayatqurbanov/SessionSort/releases/tag/v1.1.2):
+Готовые приложения находятся в [Releases](https://github.com/hidayatqurbanov/SessionSort/releases/tag/v1.1.3):
 
 - **Mac с Apple Silicon:** `SessionSort-macOS.zip` → распаковать → открыть `SessionSort.app`.
 - **Windows:** `SessionSort-Windows.zip` → распаковать всю папку → запустить `SessionSort.exe`.
