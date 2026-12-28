@@ -143,9 +143,8 @@ class Session:
         for source in self.sources:
             if not source.is_dir():
                 raise ValueError(f"Источник недоступен: {source}")
-            if (source == self.project or self.project.is_relative_to(source)
-                    or source.is_relative_to(self.project)):
-                raise ValueError("Проект и источники не должны находиться друг внутри друга.")
+            if source == self.project or source.is_relative_to(self.project):
+                raise ValueError("Источником нельзя выбрать саму папку назначения или папку внутри неё.")
         self.project_identity = directory_identity(self.project)
         self.source_identities = {source: directory_identity(source) for source in self.sources}
         # Снимок при старте исключает старые файлы независимо от их даты создания.

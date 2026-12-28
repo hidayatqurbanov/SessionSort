@@ -83,11 +83,11 @@ class SessionTests(unittest.TestCase):
         self.settle()
         self.assertEqual(list(self.project.iterdir()), [])
 
-    def test_nested_project_rejected(self):
+    def test_source_inside_project_rejected(self):
         nested = self.source / "project"
         nested.mkdir()
         with self.assertRaises(ValueError):
-            Session(nested, [self.source]).start()
+            Session(self.source, [nested]).start()
 
     def test_multiple_sources(self):
         second = self.source.parent / "second"

@@ -100,7 +100,7 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual((self.project / 'Documents' / path.name).read_bytes(), b'ab')
 
     def test_AT04_invalid_selection_never_starts(self):
-        cases = [(self.project, [], 'copy'), (self.root / 'missing', [self.source], 'copy'), (self.project, [self.root / 'missing'], 'copy'), (self.project, [self.project], 'copy'), (self.root, [self.source], 'copy'), (self.project, [self.project / 'child'], 'copy')]
+        cases = [(self.project, [], 'copy'), (self.root / 'missing', [self.source], 'copy'), (self.project, [self.root / 'missing'], 'copy'), (self.project, [self.project], 'copy'), (self.project, [self.project / 'child'], 'copy')]
         (self.project / 'child').mkdir()
         for destination, sources, mode in cases:
             with self.subTest(destination=destination, sources=sources):

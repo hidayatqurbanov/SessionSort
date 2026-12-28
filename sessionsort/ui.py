@@ -633,9 +633,9 @@ class Window(QMainWindow):
         folder = QFileDialog.getExistingDirectory(self, "Папка проекта")
         if folder:
             project = Path(folder).resolve()
-            if any(project == Path(p).resolve() or project.is_relative_to(Path(p).resolve())
+            if any(project == Path(p).resolve()
                    or Path(p).resolve().is_relative_to(project) for p in self.all_sources()):
-                QMessageBox.warning(self, 'Папки пересекаются', 'Проект и источники должны находиться отдельно друг от друга.')
+                QMessageBox.warning(self, 'Папки пересекаются', 'Источником нельзя выбрать саму папку назначения или папку внутри неё.')
                 return
             self.project.setText(folder)
             self.save_settings()
@@ -647,8 +647,8 @@ class Window(QMainWindow):
             path = Path(folder).resolve()
             if self.project.text():
                 project = Path(self.project.text()).resolve()
-                if path == project or path.is_relative_to(project) or project.is_relative_to(path):
-                    QMessageBox.warning(self, 'Папки пересекаются', 'Проект и источник должны находиться отдельно друг от друга.')
+                if path == project or path.is_relative_to(project):
+                    QMessageBox.warning(self, 'Папки пересекаются', 'Источником нельзя выбрать саму папку назначения или папку внутри неё.')
                     return
             self.add_source_path(folder)
             self.save_settings()
