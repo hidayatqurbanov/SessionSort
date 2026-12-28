@@ -1,6 +1,5 @@
 """Проверки перемещения, конфликтов отмены и сохранности истории."""
 
-import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest

@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 from PySide6.QtCore import QEvent, QStandardPaths, Qt
 from PySide6.QtGui import QFocusEvent
-from PySide6.QtWidgets import QApplication, QMessageBox, QFileDialog, QListWidgetItem
+from PySide6.QtWidgets import QApplication, QMessageBox, QFileDialog
 from sessionsort.engine import Session, signature, digest
 from sessionsort.platform import Hotkey, MAC_KEY_CODES
 from sessionsort.ui import Window, Worker, UndoWorker

@@ -1,4 +1,4 @@
-"""Точка входа: запустить этот файл в PyCharm."""
+"""Точка входа SessionSort."""
 
 from sessionsort.ui import run
 

@@ -11,7 +11,7 @@ class HotkeyTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == 'darwin', 'Доставка событий Carbon в macOS')
     def test_carbon_event_reaches_callback(self):
         import ctypes as C
-        app = QApplication.instance() or QApplication([])
+        self.app = QApplication.instance() or QApplication([])
         binding = Hotkey()
         received = []
         binding.activated.connect(lambda: received.append(True))
@@ -34,7 +34,7 @@ class HotkeyTests(unittest.TestCase):
             binding.close()
 
     def test_conflict_retains_old_binding_and_release_allows_reuse(self):
-        app = QApplication.instance() or QApplication([])
+        self.app = QApplication.instance() or QApplication([])
         first, second = Hotkey(), Hotkey()
         try:
             first.register('Ctrl+Alt+9')

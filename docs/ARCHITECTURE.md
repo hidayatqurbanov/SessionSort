@@ -15,6 +15,7 @@
 | `sessionsort/report.py` | Просмотр и сохранение Markdown-отчёта |
 | `tools/test.py` | Тестовый прогон и измерение покрытия |
 | `tools/build.py` | Упаковка приложений через PyInstaller |
+| `tools/performance.py` | Измерение отклика и использования памяти |
 
 ## Порядок обработки
 

@@ -19,7 +19,7 @@ except ImportError:
 @unittest.skipUnless(HAS_QT, "Для проверки окна установите requirements.txt")
 class WindowTests(unittest.TestCase):
     def test_missing_project_explains_disabled_start(self):
-        app = QApplication.instance() or QApplication([])
+        self.app = QApplication.instance() or QApplication([])
         QStandardPaths.setTestModeEnabled(True)
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -127,7 +127,7 @@ class WindowTests(unittest.TestCase):
                 window.close()
 
     def test_settings_restore_disabled_sources_and_custom_options(self):
-        app = QApplication.instance() or QApplication([])
+        self.app = QApplication.instance() or QApplication([])
         QStandardPaths.setTestModeEnabled(True)
         with TemporaryDirectory() as directory:
             root = Path(directory)

@@ -327,7 +327,6 @@ class FailureSafetyTests(unittest.TestCase):
 
     def test_undo_cleanup_failure_keeps_both_files(self):
         self.transfer()
-        real_unlink = Path.unlink
         def fail_unlink(path, *args, **kwargs):
             raise PermissionError(errno.EACCES, 'Cannot delete either copy')
         with patch.object(Path, 'unlink', fail_unlink), self.assertRaises(OSError):
